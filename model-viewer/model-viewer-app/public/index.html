@@ -1,0 +1,3235 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>Industry Data Models</title>
+<meta name="description" content="Browse 40 industry data models: domains, tables, attributes and relationships."/>
+<meta name="color-scheme" content="light dark"/>
+<!-- Inline so no favicon request is made at all: a static host answers a missing
+     /favicon.ico with a 404 in every visitor's console. -->
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23FF3621'/%3E%3Cg fill='%23fff'%3E%3Crect x='7' y='8' width='18' height='3.4' rx='1.7'/%3E%3Crect x='7' y='14.3' width='18' height='3.4' rx='1.7'/%3E%3Crect x='7' y='20.6' width='11' height='3.4' rx='1.7'/%3E%3C/g%3E%3C/svg%3E"/>
+<script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+<script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+<script src="https://unpkg.com/cytoscape@3.29.2/dist/cytoscape.min.js"></script>
+<style>
+  :root {
+  --g-green-line:#369157; --g-green-head:#418359; --g-green-bd:#b6e2c6; --g-green-bg:#effbf3; --g-green-tile:#d8f5e3; --g-green-ink:#307a4b;
+  --g-teal-line:#368b91; --g-teal-head:#418085; --g-teal-bd:#b6dfe2; --g-teal-bg:#effafb; --g-teal-tile:#d8f3f5; --g-teal-ink:#30767b;
+  --g-blue-line:#365691; --g-blue-head:#425985; --g-blue-bd:#b6c5e2; --g-blue-bg:#eff3fb; --g-blue-tile:#d8e3f5; --g-blue-ink:#314b7d;
+  --g-slate-line:#556172; --g-slate-head:#425f85; --g-slate-bd:#c5cbd3; --g-slate-bg:#f3f5f7; --g-slate-tile:#e2e6ec; --g-slate-ink:#4a5563;
+  --g-violet-line:#5d3691; --g-violet-head:#5f4285; --g-violet-bd:#c9b6e2; --g-violet-bg:#f4effb; --g-violet-tile:#e5d8f5; --g-violet-ink:#52317d;
+  --g-plum-line:#913676; --g-plum-head:#854271; --g-plum-bd:#e2b6d5; --g-plum-bg:#fbeff7; --g-plum-tile:#f5d8ed; --g-plum-ink:#7d3166;
+  --g-rose-line:#913646; --g-rose-head:#85424e; --g-rose-bd:#e2b6be; --g-rose-bg:#fbeff1; --g-rose-tile:#f5d8de; --g-rose-ink:#7d313f;
+  --g-coral-line:#914636; --g-coral-head:#854e42; --g-coral-bd:#e2beb6; --g-coral-bg:#fbf1ef; --g-coral-tile:#f5ded8; --g-coral-ink:#7d3f31;
+  --g-amber-line:#917036; --g-amber-head:#856c42; --g-amber-bd:#e2d2b6; --g-amber-bg:#fbf6ef; --g-amber-tile:#f5ebd8; --g-amber-ink:#7d6131;
+  --plat-accent:#ff3621;
+    /* --- the nine groups, light --- */
+
+    /* --- neutrals --- */
+    --ink:#1b1f24; --muted:#5b6570; --faint:#8a939e; --sep:#828a91;
+    --line:#e3e7ec; --line-strong:#cfd5dc;
+    --bg:#f4f6f8; --card:#fff; --well:#f3f5f8; --panel:#f6f4f2;
+    --on-accent:#fff;
+    --plat-fill:#fffaf8;
+    /* Wordmark ink for the third-party marks. Their brand accents are frozen;
+       only the neutral letterforms follow the theme, which is exactly what each
+       project does in its own reversed lockup. */
+    --logo-ink:#2a3138;
+
+    /* --- brand --- */
+    --brand:#ff3621; --brand-bd:#f6b6ac; --brand-soft:#f7cfc7; --brand-wash:#fff6f4;
+    /* the brand red is 3.6:1 on white, so small bold text on a light surface
+       uses this darkened form of it instead of the brand colour itself */
+    --brand-ink:#c0261a;
+    --danger:#b42318; --danger-bd:#ffd7d0; --danger-bg:#fff2f0;
+
+    /* --- connectors. A connector is coloured by what it lands IN, so it can be
+           traced back to its destination without a legend. --- */
+    --flow-neutral:#6d7784; --flow-medal:#4a5059;
+
+    /* --- medallion stages: three warm steps, not three of the nine groups,
+           because they are a sequence rather than three peer categories --- */
+    --m-bronze:#8f5118; --m-silver:#616871; --m-gold:#7d6417;
+
+    /* --- depth --- */
+    --veil:rgba(0,0,0,.09);
+    --scrim:rgba(16,24,40,.35);
+    --brand-glow:rgba(255,54,33,.28); --brand-pulse:rgba(255,54,33,.14);
+    --shadow:0 1px 2px rgba(16,24,40,.05),0 3px 10px rgba(16,24,40,.04);
+    --shadow-lg:0 12px 34px rgba(16,24,40,.14);
+    --shadow-xl:0 20px 46px rgba(16,24,40,.20);
+    --shadow-drawer:-8px 0 30px rgba(16,24,40,.18);
+    --shadow-seam:0 -1px 2px rgba(16,24,40,.04);
+    --shadow-ico:0 1px 2px rgba(16,24,40,.06);
+  }
+
+  /* =====================================================================
+     DARK THEME
+     =====================================================================
+     Only the palette is redeclared: no layout, no second set of rules, no
+     per-component override. Anything that reads as wrong in dark is a shape
+     writing a raw colour instead of taking a group slot, which is a bug in
+     that rule rather than something to patch here.
+
+     It is scoped to BODY, not to :root, on purpose. The export path clones
+     the board into an SVG foreignObject and copies the body class list onto
+     the wrapper, so a body-scoped theme travels into the PNG, the PDF and the
+     deck for free; an html-scoped one would not, because the SVG has no html
+     element to carry it. */
+  body.theme-dark {
+  --g-green-line:#6cd091; --g-green-head:#418359; --g-green-bd:#3a644a; --g-green-bg:#13261a; --g-green-tile:#1e3d29; --g-green-ink:#99e6b5;
+  --g-teal-line:#6ccad0; --g-teal-head:#418085; --g-teal-bd:#3a6164; --g-teal-bg:#132426; --g-teal-tile:#1e3b3d; --g-teal-ink:#99e0e6;
+  --g-blue-line:#6c8fd0; --g-blue-head:#425985; --g-blue-bd:#3a4964; --g-blue-bg:#131926; --g-blue-tile:#1e293d; --g-blue-ink:#99b4e6;
+  --g-slate-line:#929cab; --g-slate-head:#425f85; --g-slate-bd:#4a4e54; --g-slate-bg:#1a1c1e; --g-slate-tile:#2a2d31; --g-slate-ink:#b6bec9;
+  --g-violet-line:#976cd0; --g-violet-head:#5f4285; --g-violet-bd:#4c3a64; --g-violet-bg:#1b1326; --g-violet-tile:#2b1e3d; --g-violet-ink:#ba99e6;
+  --g-plum-line:#d06cb2; --g-plum-head:#854271; --g-plum-bd:#643a57; --g-plum-bg:#261320; --g-plum-tile:#3d1e34; --g-plum-ink:#e699cf;
+  --g-rose-line:#d06c7e; --g-rose-head:#85424e; --g-rose-bd:#643a42; --g-rose-bg:#261316; --g-rose-tile:#3d1e24; --g-rose-ink:#e699a7;
+  --g-coral-line:#d07e6c; --g-coral-head:#854e42; --g-coral-bd:#64423a; --g-coral-bg:#261613; --g-coral-tile:#3d241e; --g-coral-ink:#e6a799;
+  --g-amber-line:#d0ac6c; --g-amber-head:#856c42; --g-amber-bd:#64553a; --g-amber-bg:#261f13; --g-amber-tile:#3d321e; --g-amber-ink:#e6c999;
+  --plat-accent:#ff5c47;
+
+    --ink:#e7edf3; --muted:#a6b2be; --faint:#7f8c9a; --sep:#78838f;
+    --line:#2b323c; --line-strong:#3d4650;
+    --bg:#0c1015; --card:#161b22; --well:#1d242d; --panel:#141a21;
+    --on-accent:#fff;
+    --plat-fill:#14181e;
+    --logo-ink:#e7edf3;
+
+    --brand:#ff5c47; --brand-bd:#7a2c22; --brand-soft:#5e241c; --brand-wash:#241310;
+    --brand-ink:#ff8877;
+    --danger:#ff7b6b; --danger-bd:#5e241c; --danger-bg:#241310;
+
+    --flow-neutral:#9aa6b4; --flow-medal:#9aa6b4;
+
+    --m-bronze:#d9a06a; --m-silver:#b3bcc7; --m-gold:#dcc063;
+
+    --veil:rgba(255,255,255,.10);
+    --scrim:rgba(0,0,0,.62);
+    --brand-glow:rgba(255,92,71,.34); --brand-pulse:rgba(255,92,71,.18);
+    --shadow:0 1px 2px rgba(0,0,0,.44),0 3px 10px rgba(0,0,0,.34);
+    --shadow-lg:0 12px 34px rgba(0,0,0,.56);
+    --shadow-xl:0 20px 46px rgba(0,0,0,.62);
+    --shadow-drawer:-8px 0 30px rgba(0,0,0,.58);
+    --shadow-seam:0 -1px 2px rgba(0,0,0,.34);
+    --shadow-ico:0 1px 2px rgba(0,0,0,.38);
+    color-scheme:dark;
+  }
+
+  /* =====================================================================
+     ALTERNATE PALETTES
+     =====================================================================
+     Three swaps of the nine groups, selected from the header. They exist as
+     body classes for the same reason the dark theme does: the export path
+     copies the body class list onto the SVG wrapper, so the chosen palette
+     travels into the PNG, the PDF and the deck without the exporters knowing
+     that palettes exist at all.
+
+     None of them touch the lightness ladder. Muted and Vivid are the default
+     hues at 0.62x and 1.42x chroma; Ocean is an analogous scheme pulled into
+     the cool half of the wheel with two warm accents. Because only hue and
+     chroma move, a palette swap cannot break the layout, and `ink` and `head`
+     are re-solved per hue so every palette clears WCAG AA on its own fill
+     rather than inheriting a contrast that only held for the default hues.
+
+     Selector shape matters: the dark variants are `body.pal-x.theme-dark`
+     (three classes) so they outrank `body.theme-dark` (two) regardless of
+     which is declared first in this file. */
+  body.pal-muted {
+  --g-green-line:#47805c; --g-green-head:#4e785e; --g-green-bd:#bedac8; --g-green-bg:#f1f9f4; --g-green-tile:#def0e5; --g-green-ink:#3f6e50;
+  --g-teal-line:#477c80; --g-teal-head:#4e7678; --g-teal-bd:#bed8da; --g-teal-bg:#f1f8f9; --g-teal-tile:#deeff0; --g-teal-ink:#3f6b6e;
+  --g-blue-line:#475b80; --g-blue-head:#4e5d78; --g-blue-bd:#bec8da; --g-blue-bg:#f1f4f9; --g-blue-tile:#dee4f0; --g-blue-ink:#3f506e;
+  --g-slate-line:#556172; --g-slate-head:#425f85; --g-slate-bd:#c5cbd3; --g-slate-bg:#f3f5f7; --g-slate-tile:#e2e6ec; --g-slate-ink:#4a5563;
+  --g-violet-line:#604780; --g-violet-head:#614e78; --g-violet-bd:#cabeda; --g-violet-bg:#f4f1f9; --g-violet-tile:#e6def0; --g-violet-ink:#543f6e;
+  --g-plum-line:#80476f; --g-plum-head:#784e6c; --g-plum-bd:#dabed2; --g-plum-bg:#f9f1f6; --g-plum-tile:#f0deeb; --g-plum-ink:#6e3f60;
+  --g-rose-line:#804751; --g-rose-head:#784e56; --g-rose-bd:#dabec3; --g-rose-bg:#f9f1f2; --g-rose-tile:#f0dee1; --g-rose-ink:#6e3f48;
+  --g-coral-line:#805147; --g-coral-head:#78564e; --g-coral-bd:#dac3be; --g-coral-bg:#f9f2f1; --g-coral-tile:#f0e1de; --g-coral-ink:#6e483f;
+  --g-amber-line:#806b47; --g-amber-head:#78694e; --g-amber-bd:#dad0be; --g-amber-bg:#f9f6f1; --g-amber-tile:#f0e9de; --g-amber-ink:#6e5d3f;
+  --plat-accent:#a8443a;
+  }
+  body.pal-muted.theme-dark {
+  --g-green-line:#7fbd96; --g-green-head:#4e785e; --g-green-bd:#425c4c; --g-green-bg:#16221a; --g-green-tile:#24372b; --g-green-ink:#a8d7b9;
+  --g-teal-line:#7fb9bd; --g-teal-head:#4e7678; --g-teal-bd:#425a5c; --g-teal-bg:#162122; --g-teal-tile:#243637; --g-teal-ink:#a8d4d7;
+  --g-blue-line:#7f95bd; --g-blue-head:#4e5d78; --g-blue-bd:#424b5c; --g-blue-bg:#161a22; --g-blue-tile:#242b37; --g-blue-ink:#a8b8d7;
+  --g-slate-line:#929cab; --g-slate-head:#425f85; --g-slate-bd:#4a4e54; --g-slate-bg:#1a1c1e; --g-slate-tile:#2a2d31; --g-slate-ink:#b6bec9;
+  --g-violet-line:#9a7fbd; --g-violet-head:#614e78; --g-violet-bd:#4d425c; --g-violet-bg:#1b1622; --g-violet-tile:#2c2437; --g-violet-ink:#bca8d7;
+  --g-plum-line:#bd7fab; --g-plum-head:#784e6c; --g-plum-bd:#5c4254; --g-plum-bg:#22161e; --g-plum-tile:#372431; --g-plum-ink:#d7a8c9;
+  --g-rose-line:#bd7f8a; --g-rose-head:#784e56; --g-rose-bd:#5c4247; --g-rose-bg:#221618; --g-rose-tile:#372427; --g-rose-ink:#d7a8b0;
+  --g-coral-line:#bd8a7f; --g-coral-head:#78564e; --g-coral-bd:#5c4742; --g-coral-bg:#221816; --g-coral-tile:#372724; --g-coral-ink:#d7b0a8;
+  --g-amber-line:#bda67f; --g-amber-head:#78694e; --g-amber-bd:#5c5242; --g-amber-bg:#221e16; --g-amber-tile:#373024; --g-amber-ink:#d7c6a8;
+  --plat-accent:#d2776b;
+  }
+  body.pal-vivid {
+  --g-green-line:#1ba34d; --g-green-head:#2a864c; --g-green-bd:#a9efc3; --g-green-bg:#ebfef2; --g-green-tile:#d1fde1; --g-green-ink:#187f3e;
+  --g-teal-line:#1c9da7; --g-teal-head:#2a8289; --g-teal-bd:#a9eaef; --g-teal-bg:#ebfdfe; --g-teal-tile:#d1fafd; --g-teal-ink:#187a81;
+  --g-blue-line:#1d4eaa; --g-blue-head:#2f5498; --g-blue-bd:#a9c2ef; --g-blue-bg:#ebf2fe; --g-blue-tile:#d1e0fd; --g-blue-ink:#1c4592;
+  --g-slate-line:#556172; --g-slate-head:#425f85; --g-slate-bd:#c5cbd3; --g-slate-bg:#f3f5f7; --g-slate-tile:#e2e6ec; --g-slate-ink:#4a5563;
+  --g-violet-line:#5a1daa; --g-violet-head:#5c2f98; --g-violet-bd:#c7a9ef; --g-violet-bg:#f4ebfe; --g-violet-tile:#e4d1fd; --g-violet-ink:#4f1c92;
+  --g-plum-line:#aa1d80; --g-plum-head:#982f78; --g-plum-bd:#efa9da; --g-plum-bg:#feebf9; --g-plum-tile:#fdd1f0; --g-plum-ink:#921c6e;
+  --g-rose-line:#aa1d37; --g-rose-head:#982f42; --g-rose-bd:#efa9b6; --g-rose-bg:#feebef; --g-rose-tile:#fdd1d9; --g-rose-ink:#921c31;
+  --g-coral-line:#aa371d; --g-coral-head:#98422f; --g-coral-bd:#efb6a9; --g-coral-bg:#feefeb; --g-coral-tile:#fdd9d1; --g-coral-ink:#92311c;
+  --g-amber-line:#aa761d; --g-amber-head:#96702f; --g-amber-bd:#efd5a9; --g-amber-bg:#fef7eb; --g-amber-tile:#fdedd1; --g-amber-ink:#8f651b;
+  --plat-accent:#ff1f08;
+  }
+  body.pal-vivid.theme-dark {
+  --g-green-line:#50ec89; --g-green-head:#2a864c; --g-green-bd:#2f6f47; --g-green-bg:#0d2b18; --g-green-tile:#154527; --g-green-ink:#84fbaf;
+  --g-teal-line:#50e2ec; --g-teal-head:#2a8289; --g-teal-bd:#2f6b6f; --g-teal-bg:#0d292b; --g-teal-tile:#154245; --g-teal-ink:#84f3fb;
+  --g-blue-line:#5087ec; --g-blue-head:#2f5498; --g-blue-bd:#2f456f; --g-blue-bg:#0d182b; --g-blue-tile:#152645; --g-blue-ink:#84adfb;
+  --g-slate-line:#929cab; --g-slate-head:#425f85; --g-slate-bd:#4a4e54; --g-slate-bg:#1a1c1e; --g-slate-tile:#2a2d31; --g-slate-ink:#b6bec9;
+  --g-violet-line:#9450ec; --g-violet-head:#5c2f98; --g-violet-bd:#4b2f6f; --g-violet-bg:#1a0d2b; --g-violet-tile:#2a1545; --g-violet-ink:#b784fb;
+  --g-plum-line:#ec50bd; --g-plum-head:#982f78; --g-plum-bd:#6f2f5c; --g-plum-bg:#2b0d22; --g-plum-tile:#451537; --g-plum-ink:#fb84d7;
+  --g-rose-line:#ec506d; --g-rose-head:#982f42; --g-rose-bd:#6f2f3b; --g-rose-bg:#2b0d13; --g-rose-tile:#45151e; --g-rose-ink:#fb849a;
+  --g-coral-line:#ec6d50; --g-coral-head:#98422f; --g-coral-bd:#6f3b2f; --g-coral-bg:#2b130d; --g-coral-tile:#451e15; --g-coral-ink:#fb9a84;
+  --g-amber-line:#ecb350; --g-amber-head:#96702f; --g-amber-bd:#6f582f; --g-amber-bg:#2b200d; --g-amber-tile:#453415; --g-amber-ink:#fbcf84;
+  --plat-accent:#ff7259;
+  }
+  body.pal-ocean {
+  --g-green-line:#4e9136; --g-green-head:#528240; --g-green-bd:#c2e2b6; --g-green-bg:#f2fbef; --g-green-tile:#e0f5d8; --g-green-ink:#43792f;
+  --g-teal-line:#36915d; --g-teal-head:#41835e; --g-teal-bd:#b6e2c9; --g-teal-bg:#effbf4; --g-teal-tile:#d8f5e5; --g-teal-ink:#2f7a50;
+  --g-blue-line:#369091; --g-blue-head:#408081; --g-blue-bd:#b6e2e2; --g-blue-bg:#effbfb; --g-blue-tile:#d8f5f5; --g-blue-ink:#2f7779;
+  --g-slate-line:#557270; --g-slate-head:#40817d; --g-slate-bd:#c5d3d2; --g-slate-bg:#f3f7f7; --g-slate-tile:#e2eceb; --g-slate-ink:#4a6361;
+  --g-violet-line:#364891; --g-violet-head:#424f85; --g-violet-bd:#b6bfe2; --g-violet-bg:#eff1fb; --g-violet-tile:#d8def5; --g-violet-ink:#31407d;
+  --g-plum-line:#733691; --g-plum-head:#6f4285; --g-plum-bd:#d3b6e2; --g-plum-bg:#f7effb; --g-plum-tile:#ecd8f5; --g-plum-ink:#63317d;
+  --g-rose-line:#913680; --g-rose-head:#854279; --g-rose-bd:#e2b6da; --g-rose-bg:#fbeff9; --g-rose-tile:#f5d8f0; --g-rose-ink:#7d316f;
+  --g-coral-line:#91365f; --g-coral-head:#854260; --g-coral-bd:#e2b6ca; --g-coral-bg:#fbeff4; --g-coral-tile:#f5d8e5; --g-coral-ink:#7d3153;
+  --g-amber-line:#913636; --g-amber-head:#854242; --g-amber-bd:#e2b6b6; --g-amber-bg:#fbefef; --g-amber-tile:#f5d8d8; --g-amber-ink:#7d3131;
+  --plat-accent:#0f6f8c;
+  }
+  body.pal-ocean.theme-dark {
+  --g-green-line:#87d06c; --g-green-head:#528240; --g-green-bd:#45643a; --g-green-bg:#182613; --g-green-tile:#263d1e; --g-green-ink:#ade699;
+  --g-teal-line:#6cd097; --g-teal-head:#41835e; --g-teal-bd:#3a644c; --g-teal-bg:#13261b; --g-teal-tile:#1e3d2b; --g-teal-ink:#99e6ba;
+  --g-blue-line:#6ccfd0; --g-blue-head:#408081; --g-blue-bd:#3a6364; --g-blue-bg:#132526; --g-blue-tile:#1e3c3d; --g-blue-ink:#99e4e6;
+  --g-slate-line:#92aba9; --g-slate-head:#40817d; --g-slate-bd:#4a5454; --g-slate-bg:#1a1e1e; --g-slate-tile:#2a3131; --g-slate-ink:#b6c9c8;
+  --g-violet-line:#6c80d0; --g-violet-head:#424f85; --g-violet-bd:#3a4364; --g-violet-bg:#131626; --g-violet-tile:#1e243d; --g-violet-ink:#99a8e6;
+  --g-plum-line:#af6cd0; --g-plum-head:#6f4285; --g-plum-bd:#563a64; --g-plum-bg:#1f1326; --g-plum-tile:#331e3d; --g-plum-ink:#cc99e6;
+  --g-rose-line:#d06cbe; --g-rose-head:#854279; --g-rose-bd:#643a5c; --g-rose-bg:#261322; --g-rose-tile:#3d1e37; --g-rose-ink:#e699d7;
+  --g-coral-line:#d06c99; --g-coral-head:#854260; --g-coral-bd:#643a4d; --g-coral-bg:#26131b; --g-coral-tile:#3d1e2c; --g-coral-ink:#e699bb;
+  --g-amber-line:#d06c6c; --g-amber-head:#854242; --g-amber-bd:#643a3a; --g-amber-bg:#261313; --g-amber-tile:#3d1e1e; --g-amber-ink:#e69999;
+  --plat-accent:#3aa9c9;
+  }
+  body.pal-sunset {
+  --g-green-line:#883196; --g-green-head:#7f3e89; --g-green-bd:#deb3e5; --g-green-bg:#faeefc; --g-green-tile:#f3d7f7; --g-green-ink:#752d81;
+  --g-teal-line:#96315d; --g-teal-head:#893e5e; --g-teal-bd:#e5b3c9; --g-teal-bg:#fceef4; --g-teal-tile:#f7d7e5; --g-teal-ink:#812d51;
+  --g-blue-line:#964031; --g-blue-head:#89493e; --g-blue-bd:#e5bbb3; --g-blue-bg:#fcf0ee; --g-blue-tile:#f7dcd7; --g-blue-ink:#81392d;
+  --g-slate-line:#725755; --g-slate-head:#854642; --g-slate-bd:#d3c6c5; --g-slate-bg:#f7f3f3; --g-slate-tile:#ece3e2; --g-slate-ink:#634c4a;
+  --g-violet-line:#968f31; --g-violet-head:#7d7939; --g-violet-bd:#e5e1b3; --g-violet-bg:#fcfbee; --g-violet-tile:#f7f5d7; --g-violet-ink:#777129;
+  --g-plum-line:#459631; --g-plum-head:#4b843c; --g-plum-bd:#bde5b3; --g-plum-bg:#f1fcee; --g-plum-tile:#ddf7d7; --g-plum-ink:#3b7b2b;
+  --g-rose-line:#319651; --g-rose-head:#3c8453; --g-rose-bd:#b3e5c3; --g-rose-bg:#eefcf2; --g-rose-tile:#d7f7e1; --g-rose-ink:#2b7b44;
+  --g-coral-line:#319676; --g-coral-head:#3c836d; --g-coral-bd:#b3e5d5; --g-coral-bg:#eefcf7; --g-coral-tile:#d7f7ed; --g-coral-ink:#2b7a61;
+  --g-amber-line:#318896; --g-amber-head:#3e7f89; --g-amber-bd:#b3dee5; --g-amber-bg:#eefafc; --g-amber-tile:#d7f3f7; --g-amber-ink:#2d7581;
+  --plat-accent:#b0341f;
+  }
+  body.pal-sunset.theme-dark {
+  --g-green-line:#c767d6; --g-green-head:#7f3e89; --g-green-bd:#603866; --g-green-bg:#241227; --g-green-tile:#3a1c3e; --g-green-ink:#de95e9;
+  --g-teal-line:#d66797; --g-teal-head:#893e5e; --g-teal-bd:#66384c; --g-teal-bg:#27121b; --g-teal-tile:#3e1c2b; --g-teal-ink:#e995ba;
+  --g-blue-line:#d67767; --g-blue-head:#89493e; --g-blue-bd:#663f38; --g-blue-bg:#271512; --g-blue-tile:#3e221c; --g-blue-ink:#e9a295;
+  --g-slate-line:#ab9392; --g-slate-head:#854642; --g-slate-bd:#544b4a; --g-slate-bg:#1e1a1a; --g-slate-tile:#312a2a; --g-slate-ink:#c9b7b6;
+  --g-violet-line:#d6ce67; --g-violet-head:#7d7939; --g-violet-bd:#666338; --g-violet-bg:#272512; --g-violet-tile:#3e3c1c; --g-violet-ink:#e9e495;
+  --g-plum-line:#7dd667; --g-plum-head:#4b843c; --g-plum-bd:#416638; --g-plum-bg:#162712; --g-plum-tile:#233e1c; --g-plum-ink:#a6e995;
+  --g-rose-line:#67d68a; --g-rose-head:#3c8453; --g-rose-bd:#386647; --g-rose-bg:#122718; --g-rose-tile:#1c3e27; --g-rose-ink:#95e9b0;
+  --g-coral-line:#67d6b2; --g-coral-head:#3c836d; --g-coral-bd:#386657; --g-coral-bg:#122720; --g-coral-tile:#1c3e34; --g-coral-ink:#95e9cf;
+  --g-amber-line:#67c7d6; --g-amber-head:#3e7f89; --g-amber-bd:#386066; --g-amber-bg:#122427; --g-amber-tile:#1c3a3e; --g-amber-ink:#95dee9;
+  --plat-accent:#e8735a;
+  }
+  body.pal-mono {
+  --g-green-line:#8e8e8e; --g-green-head:#676767; --g-green-bd:#d2d2d2; --g-green-bg:#fbfbfb; --g-green-tile:#ededed; --g-green-ink:#5d5d5d;
+  --g-teal-line:#848484; --g-teal-head:#646464; --g-teal-bd:#cdcdcd; --g-teal-bg:#f6f6f6; --g-teal-tile:#e8e8e8; --g-teal-ink:#585858;
+  --g-blue-line:#767676; --g-blue-head:#616161; --g-blue-bd:#c8c8c8; --g-blue-bg:#f1f1f1; --g-blue-tile:#e3e3e3; --g-blue-ink:#535353;
+  --g-slate-line:#556172; --g-slate-head:#425f85; --g-slate-bd:#c5cbd3; --g-slate-bg:#f3f5f7; --g-slate-tile:#e2e6ec; --g-slate-ink:#4a5563;
+  --g-violet-line:#686868; --g-violet-head:#5f5f5f; --g-violet-bd:#c3c3c3; --g-violet-bg:#ececec; --g-violet-tile:#dedede; --g-violet-ink:#4e4e4e;
+  --g-plum-line:#5a5a5a; --g-plum-head:#5d5d5d; --g-plum-bd:#bebebe; --g-plum-bg:#e7e7e7; --g-plum-tile:#d9d9d9; --g-plum-ink:#494949;
+  --g-rose-line:#4d4d4d; --g-rose-head:#5a5a5a; --g-rose-bd:#bababa; --g-rose-bg:#e2e2e2; --g-rose-tile:#d4d4d4; --g-rose-ink:#444444;
+  --g-coral-line:#404040; --g-coral-head:#585858; --g-coral-bd:#b5b5b5; --g-coral-bg:#dedede; --g-coral-tile:#d0d0d0; --g-coral-ink:#404040;
+  --g-amber-line:#333333; --g-amber-head:#565656; --g-amber-bd:#b0b0b0; --g-amber-bg:#d9d9d9; --g-amber-tile:#cbcbcb; --g-amber-ink:#3b3b3b;
+  --plat-accent:#2b2b2b;
+  }
+  body.pal-mono.theme-dark {
+  --g-green-line:#787878; --g-green-head:#6c6c6c; --g-green-bd:#606060; --g-green-bg:#2d2d2d; --g-green-tile:#3e3e3e; --g-green-ink:#d0d0d0;
+  --g-teal-line:#878787; --g-teal-head:#6a6a6a; --g-teal-bd:#5d5d5d; --g-teal-bg:#2a2a2a; --g-teal-tile:#3b3b3b; --g-teal-ink:#cdcdcd;
+  --g-blue-line:#969696; --g-blue-head:#686868; --g-blue-bd:#595959; --g-blue-bg:#262626; --g-blue-tile:#373737; --g-blue-ink:#c9c9c9;
+  --g-slate-line:#929cab; --g-slate-head:#425f85; --g-slate-bd:#4a4e54; --g-slate-bg:#1a1c1e; --g-slate-tile:#2a2d31; --g-slate-ink:#b6bec9;
+  --g-violet-line:#a7a7a7; --g-violet-head:#676767; --g-violet-bd:#555555; --g-violet-bg:#222222; --g-violet-tile:#343434; --g-violet-ink:#c6c6c6;
+  --g-plum-line:#b9b9b9; --g-plum-head:#656565; --g-plum-bd:#525252; --g-plum-bg:#1f1f1f; --g-plum-tile:#303030; --g-plum-ink:#c2c2c2;
+  --g-rose-line:#cccccc; --g-rose-head:#636363; --g-rose-bd:#4d4d4d; --g-rose-bg:#1a1a1a; --g-rose-tile:#2c2c2c; --g-rose-ink:#bebebe;
+  --g-coral-line:#e1e1e1; --g-coral-head:#606060; --g-coral-bd:#494949; --g-coral-bg:#161616; --g-coral-tile:#272727; --g-coral-ink:#b9b9b9;
+  --g-amber-line:#f7f7f7; --g-amber-head:#5d5d5d; --g-amber-bd:#434343; --g-amber-bg:#101010; --g-amber-tile:#212121; --g-amber-ink:#b3b3b3;
+  --plat-accent:#d8d8d8;
+  }
+  body.pal-solid {
+  --g-green-line:#289f54; --g-green-head:#348552; --g-green-bd:#5fdd8d; --g-green-bg:#ccf5db; --g-green-tile:#a6eec0; --g-green-ink:#1f703d;
+  --g-teal-line:#28979f; --g-teal-head:#348187; --g-teal-bd:#5fd5dd; --g-teal-bg:#ccf2f5; --g-teal-tile:#a6e9ee; --g-teal-ink:#1f6c72;
+  --g-blue-line:#28529f; --g-blue-head:#37568f; --g-blue-bd:#5f8bdd; --g-blue-bg:#ccdaf5; --g-blue-tile:#a6bfee; --g-blue-ink:#254888;
+  --g-slate-line:#556172; --g-slate-head:#425f85; --g-slate-bd:#8e9cae; --g-slate-bg:#dbe0e6; --g-slate-tile:#c1c9d3; --g-slate-ink:#4a5563;
+  --g-violet-line:#5c289f; --g-violet-head:#5e378f; --g-violet-bd:#965fdd; --g-violet-bg:#deccf5; --g-violet-tile:#c5a6ee; --g-violet-ink:#502588;
+  --g-plum-line:#9f287b; --g-plum-head:#8f3775; --g-plum-bd:#dd5fb7; --g-plum-bg:#f5cce9; --g-plum-tile:#eea6d8; --g-plum-ink:#852468;
+  --g-rose-line:#9f283e; --g-rose-head:#8f3748; --g-rose-bd:#dd5f76; --g-rose-bg:#f5ccd3; --g-rose-tile:#eea6b3; --g-rose-ink:#882537;
+  --g-coral-line:#9f3e28; --g-coral-head:#8f4837; --g-coral-bd:#dd765f; --g-coral-bg:#f5d3cc; --g-coral-tile:#eeb3a6; --g-coral-ink:#863625;
+  --g-amber-line:#9f7328; --g-amber-head:#8f6f37; --g-amber-bd:#ddaf5f; --g-amber-bg:#f5e6cc; --g-amber-tile:#eed3a6; --g-amber-ink:#785821;
+  --plat-accent:#c4321c;
+  }
+  body.pal-solid.theme-dark {
+  --g-green-line:#5de08d; --g-green-head:#348552; --g-green-bd:#39935a; --g-green-bg:#174a2a; --g-green-tile:#206539; --g-green-ink:#8ef1b2;
+  --g-teal-line:#5dd7e0; --g-teal-head:#348187; --g-teal-bd:#398d93; --g-teal-bg:#17464a; --g-teal-tile:#206165; --g-teal-ink:#8eeaf1;
+  --g-blue-line:#5d8ae0; --g-blue-head:#37568f; --g-blue-bd:#395893; --g-blue-bg:#17294a; --g-blue-tile:#203865; --g-blue-ink:#8eb0f1;
+  --g-slate-line:#929cab; --g-slate-head:#425f85; --g-slate-bd:#5d656f; --g-slate-bg:#2c3035; --g-slate-tile:#3c4249; --g-slate-ink:#b6bec9;
+  --g-violet-line:#955de0; --g-violet-head:#5e378f; --g-violet-bd:#603993; --g-violet-bg:#2d174a; --g-violet-tile:#3e2065; --g-violet-ink:#b98ef1;
+  --g-plum-line:#e05db8; --g-plum-head:#8f3775; --g-plum-bd:#933978; --g-plum-bg:#4a173b; --g-plum-tile:#652051; --g-plum-ink:#f18ed3;
+  --g-rose-line:#e05d75; --g-rose-head:#8f3748; --g-rose-bd:#933949; --g-rose-bg:#4a1720; --g-rose-tile:#65202d; --g-rose-ink:#f18ea0;
+  --g-coral-line:#e0755d; --g-coral-head:#8f4837; --g-coral-bd:#934939; --g-coral-bg:#4a2017; --g-coral-tile:#652d20; --g-coral-ink:#f1a08e;
+  --g-amber-line:#e0b05d; --g-amber-head:#8f6f37; --g-amber-bd:#937239; --g-amber-bg:#4a3717; --g-amber-tile:#654c20; --g-amber-ink:#f1cd8e;
+  --plat-accent:#f0644a;
+  }
+  body.pal-pop {
+  --g-green-line:#1928ae; --g-green-head:#2d389a; --g-green-bd:#a8aff0; --g-green-bg:#dbdfff; --g-green-tile:#c5cbff; --g-green-ink:#192594;
+  --g-teal-line:#7219ae; --g-teal-head:#6e2d9a; --g-teal-bd:#d3a8f0; --g-teal-bg:#f1dbff; --g-teal-tile:#e8c5ff; --g-teal-ink:#631994;
+  --g-blue-line:#ae1992; --g-blue-head:#9a2d86; --g-blue-bd:#f0a8e3; --g-blue-bg:#ffdbf8; --g-blue-tile:#ffc5f4; --g-blue-ink:#94197e;
+  --g-slate-line:#72556f; --g-slate-head:#85427f; --g-slate-bd:#d3c5d2; --g-slate-bg:#f2e9f1; --g-slate-tile:#e9dae8; --g-slate-ink:#634a61;
+  --g-violet-line:#ae191e; --g-violet-head:#9a2d30; --g-violet-bd:#f0a8aa; --g-violet-bg:#ffdbdc; --g-violet-tile:#ffc5c7; --g-violet-ink:#94191d;
+  --g-plum-line:#a58d18; --g-plum-head:#867627; --g-plum-bd:#f0e4a8; --g-plum-bg:#fff9db; --g-plum-tile:#fff3b9; --g-plum-ink:#806e15;
+  --g-rose-line:#6e9c17; --g-rose-head:#618025; --g-rose-bd:#d7f0a8; --g-rose-bg:#f3ffdb; --g-rose-tile:#e1ffaa; --g-rose-ink:#577a15;
+  --g-coral-line:#3fa218; --g-coral-head:#428527; --g-coral-bd:#bcf0a8; --g-coral-bg:#e5ffdb; --g-coral-tile:#cdffb9; --g-coral-ink:#337d15;
+  --g-amber-line:#18a42f; --g-amber-head:#278838; --g-amber-bd:#a8f0b4; --g-amber-bg:#dbffe1; --g-amber-tile:#bfffca; --g-amber-ink:#157e27;
+  --plat-accent:#0f8f6a;
+  }
+  body.pal-pop.theme-dark {
+  --g-green-line:#4c5df0; --g-green-head:#2d389a; --g-green-bd:#2e3470; --g-green-bg:#0a0f43; --g-green-tile:#0d155b; --g-green-ink:#818efd;
+  --g-teal-line:#ae4cf0; --g-teal-head:#6e2d9a; --g-teal-bd:#562e70; --g-teal-bg:#2c0a43; --g-teal-tile:#3c0d5b; --g-teal-ink:#cc81fd;
+  --g-blue-line:#f04cd2; --g-blue-head:#9a2d86; --g-blue-bd:#702e64; --g-blue-bg:#430a38; --g-blue-tile:#5b0d4d; --g-blue-ink:#fd81e6;
+  --g-slate-line:#ab92a8; --g-slate-head:#85427f; --g-slate-bd:#544a53; --g-slate-bg:#2b222a; --g-slate-tile:#3a2e39; --g-slate-ink:#c9b6c7;
+  --g-violet-line:#f04c52; --g-violet-head:#9a2d30; --g-violet-bd:#702e30; --g-violet-bg:#430a0c; --g-violet-tile:#5b0d10; --g-violet-ink:#fd8185;
+  --g-plum-line:#f0d54c; --g-plum-head:#867627; --g-plum-bd:#70652e; --g-plum-bg:#43390a; --g-plum-tile:#5b4e0d; --g-plum-ink:#fde981;
+  --g-rose-line:#b7f04c; --g-rose-head:#618025; --g-rose-bd:#59702e; --g-rose-bg:#2f430a; --g-rose-tile:#405b0d; --g-rose-ink:#d2fd81;
+  --g-coral-line:#7bf04c; --g-coral-head:#428527; --g-coral-bd:#41702e; --g-coral-bg:#1a430a; --g-coral-tile:#235b0d; --g-coral-ink:#a4fd81;
+  --g-amber-line:#4cf068; --g-amber-head:#278838; --g-amber-bd:#2e7039; --g-amber-bg:#0a4313; --g-amber-tile:#0d5b1a; --g-amber-ink:#81fd96;
+  --plat-accent:#2fd6a4;
+  }
+  body.pal-neon {
+  --g-green-line:#d6004f; --g-green-head:#a72051; --g-green-bd:#f99fc0; --g-green-bg:#ffe0ec; --g-green-tile:#ffc8dc; --g-green-ink:#a30a42;
+  --g-teal-line:#d64700; --g-teal-head:#a74d20; --g-teal-bd:#f9bd9f; --g-teal-bg:#ffebe0; --g-teal-tile:#ffdac8; --g-teal-ink:#a33d0a;
+  --g-blue-line:#9d9000; --g-blue-head:#817819; --g-blue-bd:#f9f19f; --g-blue-bg:#fffce0; --g-blue-tile:#fff7a4; --g-blue-ink:#7b7108;
+  --g-slate-line:#7b765b; --g-slate-head:#827740; --g-slate-bd:#d0cec8; --g-slate-bg:#f2f1ed; --g-slate-tile:#e8e6df; --g-slate-ink:#5d5b50;
+  --g-violet-line:#31a400; --g-violet-head:#3b871a; --g-violet-bd:#baf99f; --g-violet-bg:#eaffe0; --g-violet-tile:#d3ffc0; --g-violet-ink:#2c7f08;
+  --g-plum-line:#00a35c; --g-plum-head:#1a8758; --g-plum-bd:#9ff9d2; --g-plum-bg:#e0fff2; --g-plum-tile:#c2ffe4; --g-plum-ink:#087f4c;
+  --g-rose-line:#009dac; --g-rose-head:#1b828c; --g-rose-bd:#9ff1f9; --g-rose-bg:#e0fcff; --g-rose-tile:#c5faff; --g-rose-ink:#087984;
+  --g-coral-line:#0076d6; --g-coral-head:#206aa7; --g-coral-bd:#9fd0f9; --g-coral-bg:#e0f1ff; --g-coral-tile:#c8e6ff; --g-coral-ink:#0a5ea3;
+  --g-amber-line:#0015d6; --g-amber-head:#202da7; --g-amber-bd:#9fa8f9; --g-amber-bg:#e0e3ff; --g-amber-tile:#c8ceff; --g-amber-ink:#0a1aa3;
+  --plat-accent:#7a11c8;
+  }
+  body.pal-neon.theme-dark {
+  --g-green-line:#ff5291; --g-green-head:#a72051; --g-green-bd:#782644; --g-green-bg:#420018; --g-green-tile:#620024; --g-green-ink:#ff99be;
+  --g-teal-line:#ff8b52; --g-teal-head:#a74d20; --g-teal-bd:#784126; --g-teal-bg:#421600; --g-teal-tile:#622100; --g-teal-ink:#ffbb99;
+  --g-blue-line:#fff152; --g-blue-head:#817819; --g-blue-bd:#787126; --g-blue-bg:#423d00; --g-blue-tile:#625900; --g-blue-ink:#fff699;
+  --g-slate-line:#b4b09d; --g-slate-head:#827740; --g-slate-bd:#52514c; --g-slate-bg:#24231e; --g-slate-tile:#35332d; --g-slate-ink:#d2d0c6;
+  --g-violet-line:#86ff52; --g-violet-head:#3b871a; --g-violet-bd:#3f7826; --g-violet-bg:#144200; --g-violet-tile:#1d6200; --g-violet-ink:#b8ff99;
+  --g-plum-line:#52ffb4; --g-plum-head:#1a8758; --g-plum-bd:#267855; --g-plum-bg:#004226; --g-plum-tile:#006237; --g-plum-ink:#99ffd3;
+  --g-rose-line:#52f1ff; --g-rose-head:#1b828c; --g-rose-bd:#267178; --g-rose-bg:#003d42; --g-rose-tile:#005962; --g-rose-ink:#99f6ff;
+  --g-coral-line:#52b1ff; --g-coral-head:#206aa7; --g-coral-bd:#265378; --g-coral-bg:#002442; --g-coral-tile:#003662; --g-coral-ink:#99d1ff;
+  --g-amber-line:#5263ff; --g-amber-head:#202da7; --g-amber-bd:#262e78; --g-amber-bg:#000742; --g-amber-tile:#000a62; --g-amber-ink:#99a3ff;
+  --plat-accent:#c661ff;
+  }
+  body.pal-earth {
+  --g-green-line:#408776; --g-green-head:#497e72; --g-green-bd:#baded5; --g-green-bg:#eaf5f3; --g-green-tile:#daede9; --g-green-ink:#387366;
+  --g-teal-line:#406687; --g-teal-head:#49657e; --g-teal-bd:#bacdde; --g-teal-bg:#eaf0f5; --g-teal-tile:#dae4ed; --g-teal-ink:#395974;
+  --g-blue-line:#434087; --g-blue-head:#4c497e; --g-blue-bd:#bcbade; --g-blue-bg:#ebeaf5; --g-blue-tile:#dbdaed; --g-blue-ink:#3c3974;
+  --g-slate-line:#555672; --g-slate-head:#424485; --g-slate-bd:#c5c5d3; --g-slate-bg:#edeef2; --g-slate-tile:#dfe0e8; --g-slate-ink:#4a4b63;
+  --g-violet-line:#7b4087; --g-violet-head:#75497e; --g-violet-bd:#d8bade; --g-violet-bg:#f3eaf5; --g-violet-tile:#eadaed; --g-violet-ink:#6b3974;
+  --g-plum-line:#874055; --g-plum-head:#7e4959; --g-plum-bd:#debac5; --g-plum-bg:#f5eaee; --g-plum-tile:#eddae0; --g-plum-ink:#74394b;
+  --g-rose-line:#874f40; --g-rose-head:#7e5549; --g-rose-bd:#dec2ba; --g-rose-bg:#f5edea; --g-rose-tile:#eddeda; --g-rose-ink:#744639;
+  --g-coral-line:#876940; --g-coral-head:#7e6849; --g-coral-bd:#decfba; --g-coral-bg:#f5f1ea; --g-coral-tile:#ede5da; --g-coral-ink:#745c39;
+  --g-amber-line:#858740; --g-amber-head:#787947; --g-amber-bd:#dcdeba; --g-amber-bg:#f5f5ea; --g-amber-tile:#ededda; --g-amber-ink:#6c6e36;
+  --plat-accent:#8a4a24;
+  }
+  body.pal-earth.theme-dark {
+  --g-green-line:#77c5b3; --g-green-head:#497e72; --g-green-bd:#3f5f58; --g-green-bg:#192925; --g-green-tile:#253c37; --g-green-ink:#a1ddcf;
+  --g-teal-line:#77a1c5; --g-teal-head:#49657e; --g-teal-bd:#3f505f; --g-teal-bg:#192229; --g-teal-tile:#25323c; --g-teal-ink:#a1c1dd;
+  --g-blue-line:#7b77c5; --g-blue-head:#4c497e; --g-blue-bd:#413f5f; --g-blue-bg:#1a1929; --g-blue-tile:#26253c; --g-blue-ink:#a4a1dd;
+  --g-slate-line:#9292ab; --g-slate-head:#424485; --g-slate-bd:#4a4a54; --g-slate-bg:#1f1f24; --g-slate-tile:#2d2d34; --g-slate-ink:#b6b6c9;
+  --g-violet-line:#b877c5; --g-violet-head:#75497e; --g-violet-bd:#5a3f5f; --g-violet-bg:#261929; --g-violet-tile:#38253c; --g-violet-ink:#d3a1dd;
+  --g-plum-line:#c5778e; --g-plum-head:#7e4959; --g-plum-bd:#5f3f49; --g-plum-bg:#29191e; --g-plum-tile:#3c252c; --g-plum-ink:#dda1b3;
+  --g-rose-line:#c58877; --g-rose-head:#7e5549; --g-rose-bd:#5f463f; --g-rose-bg:#291d19; --g-rose-tile:#3c2a25; --g-rose-ink:#ddaea1;
+  --g-coral-line:#c5a577; --g-coral-head:#7e6849; --g-coral-bd:#5f523f; --g-coral-bg:#292219; --g-coral-tile:#3c3325; --g-coral-ink:#ddc4a1;
+  --g-amber-line:#c3c577; --g-amber-head:#787947; --g-amber-bd:#5e5f3f; --g-amber-bg:#282919; --g-amber-tile:#3b3c25; --g-amber-ink:#dbdda1;
+  --plat-accent:#cf8a58;
+  }
+  body.pal-jewel {
+  --g-green-line:#00a316; --g-green-head:#2e873a; --g-green-bd:#77ee87; --g-green-bg:#d5fbda; --g-green-tile:#b4f7bd; --g-green-ink:#1b7827;
+  --g-teal-line:#00a186; --g-teal-head:#2d8375; --g-teal-bd:#77eeda; --g-teal-bg:#d5fbf4; --g-teal-tile:#b4f7ec; --g-teal-ink:#1a7767;
+  --g-blue-line:#005fa3; --g-blue-head:#326c94; --g-blue-bd:#77bcee; --g-blue-bg:#d5ebfb; --g-blue-tile:#b4dbf7; --g-blue-ink:#1f608e;
+  --g-slate-line:#45565e; --g-slate-head:#426f85; --g-slate-bd:#aab5bb; --g-slate-bg:#e5e9eb; --g-slate-tile:#d1d7db; --g-slate-ink:#4f595f;
+  --g-violet-line:#2100a3; --g-violet-head:#463294; --g-violet-bd:#8f77ee; --g-violet-bg:#ddd5fb; --g-violet-tile:#c2b4f7; --g-violet-ink:#361f8e;
+  --g-plum-line:#a30098; --g-plum-head:#94328e; --g-plum-bd:#ee77e6; --g-plum-bg:#fbd5f8; --g-plum-tile:#f7b4f3; --g-plum-ink:#8e1f87;
+  --g-rose-line:#a30044; --g-rose-head:#94325b; --g-rose-bd:#ee77a9; --g-rose-bg:#fbd5e5; --g-rose-tile:#f7b4d0; --g-rose-ink:#8e1f4d;
+  --g-coral-line:#a30008; --g-coral-head:#943237; --g-coral-bd:#ee777d; --g-coral-bg:#fbd5d7; --g-coral-tile:#f7b4b8; --g-coral-ink:#8e1f25;
+  --g-amber-line:#a34100; --g-amber-head:#945a32; --g-amber-bd:#eea777; --g-amber-bg:#fbe4d5; --g-amber-tile:#f7cfb4; --g-amber-ink:#8e4c1f;
+  --plat-accent:#8c1036;
+  }
+  body.pal-jewel.theme-dark {
+  --g-green-line:#29ff45; --g-green-head:#2e873a; --g-green-bd:#228c30; --g-green-bg:#0a3e11; --g-green-tile:#0f5b19; --g-green-ink:#88f797;
+  --g-teal-line:#29ffdb; --g-teal-head:#2d8375; --g-teal-bd:#228c7a; --g-teal-bg:#0a3e35; --g-teal-tile:#0f5b4f; --g-teal-ink:#88f7e4;
+  --g-blue-line:#29a6ff; --g-blue-head:#326c94; --g-blue-bd:#22608c; --g-blue-bg:#0a283e; --g-blue-tile:#0f3b5b; --g-blue-ink:#88c8f7;
+  --g-slate-line:#8699a2; --g-slate-head:#426f85; --g-slate-bd:#50595d; --g-slate-bg:#202527; --g-slate-tile:#30373a; --g-slate-ink:#b8c2c6;
+  --g-violet-line:#5a31ff; --g-violet-head:#463294; --g-violet-bd:#37228c; --g-violet-bg:#140a3e; --g-violet-tile:#1e0f5b; --g-violet-ink:#9e88f7;
+  --g-plum-line:#ff29f1; --g-plum-head:#94328e; --g-plum-bd:#8c2284; --g-plum-bg:#3e0a3a; --g-plum-tile:#5b0f56; --g-plum-ink:#f788ef;
+  --g-rose-line:#ff2982; --g-rose-head:#94325b; --g-rose-bd:#8c224e; --g-rose-bg:#3e0a1f; --g-rose-tile:#5b0f2f; --g-rose-ink:#f788b6;
+  --g-coral-line:#ff2934; --g-coral-head:#943237; --g-coral-bd:#8c2227; --g-coral-bg:#3e0a0c; --g-coral-tile:#5b0f12; --g-coral-ink:#f7888d;
+  --g-amber-line:#ff7e29; --g-amber-head:#945a32; --g-amber-bd:#8c4c22; --g-amber-bg:#3e1f0a; --g-amber-tile:#5b2d0f; --g-amber-ink:#f7b488;
+  --plat-accent:#e0446f;
+  }
+  body.pal-nordic {
+  --g-green-line:#6b7b4c; --g-green-head:#697552; --g-green-bd:#d0d8c0; --g-green-bg:#f6f8f2; --g-green-tile:#e9eedf; --g-green-ink:#5d6b43;
+  --g-teal-line:#4c7b4d; --g-teal-head:#527553; --g-teal-bd:#c0d8c1; --g-teal-bg:#f2f8f2; --g-teal-tile:#dfeee0; --g-teal-ink:#436b44;
+  --g-blue-line:#4c7b69; --g-blue-head:#527568; --g-blue-bd:#c0d8cf; --g-blue-bg:#f2f8f6; --g-blue-tile:#dfeee9; --g-blue-ink:#436b5b;
+  --g-slate-line:#557264; --g-slate-head:#418364; --g-slate-bd:#c5d3cc; --g-slate-bg:#f3f7f5; --g-slate-tile:#e2ece7; --g-slate-ink:#4a6358;
+  --g-violet-line:#4c687b; --g-violet-head:#526775; --g-violet-bd:#c0ced8; --g-violet-bg:#f2f5f8; --g-violet-tile:#dfe8ee; --g-violet-ink:#435b6b;
+  --g-plum-line:#584c7b; --g-plum-head:#5b5275; --g-plum-bd:#c7c0d8; --g-plum-bg:#f3f2f8; --g-plum-tile:#e3dfee; --g-plum-ink:#4d436b;
+  --g-rose-line:#714c7b; --g-rose-head:#6d5275; --g-rose-bd:#d3c0d8; --g-rose-bg:#f7f2f8; --g-rose-tile:#ebdfee; --g-rose-ink:#62436b;
+  --g-coral-line:#7b4c74; --g-coral-head:#755270; --g-coral-bd:#d8c0d4; --g-coral-bg:#f8f2f7; --g-coral-tile:#eedfec; --g-coral-ink:#6b4365;
+  --g-amber-line:#7b4c5f; --g-amber-head:#755260; --g-amber-bd:#d8c0ca; --g-amber-bg:#f8f2f4; --g-amber-tile:#eedfe5; --g-amber-ink:#6b4353;
+  --plat-accent:#28566e;
+  }
+  body.pal-nordic.theme-dark {
+  --g-green-line:#a7b884; --g-green-head:#697552; --g-green-bd:#535a44; --g-green-bg:#1e2117; --g-green-tile:#303525; --g-green-ink:#c6d3ab;
+  --g-teal-line:#84b886; --g-teal-head:#527553; --g-teal-bd:#445a45; --g-teal-bg:#172117; --g-teal-tile:#253526; --g-teal-ink:#abd3ad;
+  --g-blue-line:#84b8a4; --g-blue-head:#527568; --g-blue-bd:#445a52; --g-blue-bg:#17211d; --g-blue-tile:#25352f; --g-blue-ink:#abd3c4;
+  --g-slate-line:#92ab9f; --g-slate-head:#418364; --g-slate-bd:#4a544f; --g-slate-bg:#1a1e1c; --g-slate-tile:#2a312e; --g-slate-ink:#b6c9c0;
+  --g-violet-line:#84a3b8; --g-violet-head:#526775; --g-violet-bd:#44515a; --g-violet-bg:#171d21; --g-violet-tile:#252f35; --g-violet-ink:#abc3d3;
+  --g-plum-line:#9284b8; --g-plum-head:#5b5275; --g-plum-bd:#4a445a; --g-plum-bg:#1a1721; --g-plum-tile:#2a2535; --g-plum-ink:#b6abd3;
+  --g-rose-line:#ad84b8; --g-rose-head:#6d5275; --g-rose-bd:#55445a; --g-rose-bg:#1f1721; --g-rose-tile:#322535; --g-rose-ink:#cbabd3;
+  --g-coral-line:#b884b0; --g-coral-head:#755270; --g-coral-bd:#5a4457; --g-coral-bg:#211720; --g-coral-tile:#352533; --g-coral-ink:#d3abcd;
+  --g-amber-line:#b88499; --g-amber-head:#755260; --g-amber-bd:#5a444d; --g-amber-bg:#21171b; --g-amber-tile:#35252c; --g-amber-ink:#d3abbb;
+  --plat-accent:#7fb2cc;
+  }
+  body.pal-berry {
+  --g-green-line:#512d99; --g-green-head:#563c8b; --g-green-bd:#c3b2e6; --g-green-bg:#f2eefc; --g-green-tile:#e1d6f8; --g-green-ink:#482a84;
+  --g-teal-line:#992d96; --g-teal-head:#8b3c89; --g-teal-bd:#e6b2e5; --g-teal-bg:#fceefc; --g-teal-tile:#f8d6f7; --g-teal-ink:#842a81;
+  --g-blue-line:#992d57; --g-blue-head:#8b3c5a; --g-blue-bd:#e6b2c6; --g-blue-bg:#fceef3; --g-blue-tile:#f8d6e3; --g-blue-ink:#842a4c;
+  --g-slate-line:#725562; --g-slate-head:#854261; --g-slate-bd:#d3c5cc; --g-slate-bg:#f7f3f5; --g-slate-tile:#ece2e7; --g-slate-ink:#634a56;
+  --g-violet-line:#99592d; --g-violet-head:#8b5b3c; --g-violet-bd:#e6c7b2; --g-violet-bg:#fcf3ee; --g-violet-tile:#f8e4d6; --g-violet-ink:#844e2a;
+  --g-plum-line:#7c992d; --g-plum-head:#6b7e36; --g-plum-bd:#d8e6b2; --g-plum-bg:#f8fcee; --g-plum-tile:#eff8d6; --g-plum-ink:#627826;
+  --g-rose-line:#45992d; --g-rose-head:#498439; --g-rose-bd:#bde6b2; --g-rose-bg:#f1fcee; --g-rose-tile:#ddf8d6; --g-rose-ink:#3a7c27;
+  --g-coral-line:#2d993e; --g-coral-head:#398544; --g-coral-bd:#b2e6b9; --g-coral-bg:#eefcf0; --g-coral-tile:#d6f8db; --g-coral-ink:#277c34;
+  --g-amber-line:#2d996e; --g-amber-head:#398466; --g-amber-bd:#b2e6d1; --g-amber-bg:#eefcf6; --g-amber-tile:#d6f8ea; --g-amber-ink:#277b5a;
+  --plat-accent:#8e2060;
+  }
+  body.pal-berry.theme-dark {
+  --g-green-line:#8a63da; --g-green-head:#563c8b; --g-green-bd:#473767; --g-green-bg:#181127; --g-green-tile:#271b40; --g-green-ink:#b092ec;
+  --g-teal-line:#da63d6; --g-teal-head:#8b3c89; --g-teal-bd:#673766; --g-teal-bg:#271127; --g-teal-tile:#401b3e; --g-teal-ink:#ec92e9;
+  --g-blue-line:#da6390; --g-blue-head:#8b3c5a; --g-blue-bd:#673749; --g-blue-bg:#271119; --g-blue-tile:#401b29; --g-blue-ink:#ec92b5;
+  --g-slate-line:#ab929d; --g-slate-head:#854261; --g-slate-bd:#544a4f; --g-slate-bg:#1e1a1c; --g-slate-tile:#312a2d; --g-slate-ink:#c9b6bf;
+  --g-violet-line:#da9263; --g-violet-head:#8b5b3c; --g-violet-bd:#674a37; --g-violet-bg:#271a11; --g-violet-tile:#402a1b; --g-violet-ink:#ecb692;
+  --g-plum-line:#bada63; --g-plum-head:#6b7e36; --g-plum-bd:#5a6737; --g-plum-bg:#212711; --g-plum-tile:#36401b; --g-plum-ink:#d4ec92;
+  --g-rose-line:#7cda63; --g-rose-head:#498439; --g-rose-bd:#416737; --g-rose-bg:#162711; --g-rose-tile:#23401b; --g-rose-ink:#a6ec92;
+  --g-coral-line:#63da74; --g-coral-head:#398544; --g-coral-bd:#37673e; --g-coral-bg:#112714; --g-coral-tile:#1b4021; --g-coral-ink:#92eca0;
+  --g-amber-line:#63daaa; --g-amber-head:#398466; --g-amber-bd:#376754; --g-amber-bg:#11271e; --g-amber-tile:#1b4031; --g-amber-ink:#92ecc8;
+  --plat-accent:#e05a9c;
+  }
+
+  body.pal-mono {
+    --brand:#4a4a4a; --brand-bd:#c9c9c9; --brand-soft:#dedede; --brand-wash:#f6f6f6;
+    --brand-ink:#3a3a3a;
+    --flow-neutral:#767676; --flow-medal:#4f4f4f;
+    --m-bronze:#6b6b6b; --m-silver:#8a8a8a; --m-gold:#585858;
+    /* the neutrals carry a slight blue cast everywhere else, which is right for
+       a screen and wrong for the one palette whose job is to have no hue. Each
+       value keeps its lightness and loses only the cast, so nothing shifts
+       weight and every contrast pair holds. */
+    --ink:#1f1f1f; --muted:#616161; --faint:#949494; --sep:#888888;
+    --line:#e6e6e6; --line-strong:#d4d4d4;
+    --well:#f4f4f4; --panel:#f5f5f5; --plat-fill:#fbfbfb; --logo-ink:#303030; }
+  body.pal-mono.theme-dark {
+    /* This is the one palette whose brand is lighter than the page, so the
+       inherited white --on-accent left every brand-filled control (the ECM/MVM
+       segment, Open Model's hover) at 1.56:1. Dark ink instead. */
+    --brand:#cfcfcf; --brand-bd:#5a5a5a; --brand-soft:#444444; --brand-wash:#1e1e1e;
+    --brand-ink:#e2e2e2; --on-accent:#171717;
+    --flow-neutral:#9c9c9c; --flow-medal:#9c9c9c;
+    --m-bronze:#b4b4b4; --m-silver:#cccccc; --m-gold:#9d9d9d;
+    --ink:#eeeeee; --muted:#b0b0b0; --faint:#8c8c8c; --sep:#838383;
+    --line:#333333; --line-strong:#474747;
+    --card:#1a1a1a; --well:#242424; --panel:#191919; --plat-fill:#171717;
+    --logo-ink:#eeeeee; }
+
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body,#root{height:100%;width:100%;overflow:hidden}
+  body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    background:var(--bg);color:var(--ink);font-size:14px;line-height:1.4;-webkit-font-smoothing:antialiased}
+  ::-webkit-scrollbar{width:8px;height:8px}
+  ::-webkit-scrollbar-track{background:var(--well)}
+  ::-webkit-scrollbar-thumb{background:var(--line-strong);border-radius:4px}
+  ::-webkit-scrollbar-thumb:hover{background:var(--sep)}
+  input,select,button{font-family:inherit;color:var(--ink)}
+  @keyframes spin{0%{transform:rotate(0deg)}100%{transform:rotate(360deg)}}
+  @keyframes fadeIn{from{opacity:0}to{opacity:1}}
+  .fade-in{animation:fadeIn .2s ease-in}
+  .cy-flyin{animation:fadeIn .5s ease-out both}
+
+  .btn{padding:7px 11px;background:var(--card);color:var(--ink);border:1px solid var(--line);
+    border-radius:9px;cursor:pointer;font-size:12px;font-weight:650;transition:background .15s,border-color .15s}
+  .btn:hover{background:var(--well);border-color:var(--line-strong)}
+  .btn:disabled{opacity:.45;cursor:not-allowed}
+  .btn:disabled:hover{background:var(--card);border-color:var(--line)}
+  .btn:active{background:var(--line)}
+  .btn-accent{background:var(--brand);border-color:var(--brand);color:var(--on-accent);flex-shrink:0}
+  .btn-accent:hover{filter:brightness(1.06)}
+  .btn-danger{background:var(--danger);border-color:var(--danger);color:var(--on-accent)}
+  .btn-danger:hover{filter:brightness(1.08)}
+
+  .spinner{width:40px;height:40px;border:4px solid var(--line);border-top:4px solid var(--brand);
+    border-radius:50%;animation:spin .8s linear infinite}
+
+  select{background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:9px;
+    padding:6px 8px;font-size:12px;outline:none;cursor:pointer}
+  select:focus{border-color:var(--brand)}
+  input[type=text]{background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:9px;
+    padding:8px 10px;font-size:12px;outline:none;width:100%}
+  input[type=text]:focus{border-color:var(--brand)}
+  input[type=text]::placeholder{color:var(--faint)}
+  input[type=range]{accent-color:var(--brand);width:100%;cursor:pointer}
+  input[type=checkbox]{accent-color:var(--brand);cursor:pointer}
+
+  .tag-pill{display:inline-block;padding:2px 8px;background:var(--g-violet-tile);color:var(--g-violet-ink);
+    border:1px solid var(--g-violet-bd);border-radius:20px;font-size:9px;font-weight:650;margin:0 5px 5px 0}
+  .attr-row{padding:7px 0;border-bottom:1px solid var(--line)}
+  .domain-box{background:var(--well);border:1px solid var(--line);border-radius:8px;padding:8px;margin-bottom:5px}
+  .tooltip{position:absolute;background:var(--card);color:var(--ink);font-size:11px;padding:6px 10px;
+    border-radius:8px;border:1px solid var(--line-strong);box-shadow:var(--shadow-lg);
+    pointer-events:none;white-space:normal;z-index:5000;max-width:300px}
+  .tree-item{user-select:none;border-radius:6px}
+  .tree-item:hover{background:var(--veil)}
+  .subdomain-label{font-size:11px;color:var(--muted);font-weight:650}
+  .section-header{font-size:11px;color:var(--muted);margin:10px 0 8px;font-weight:700;
+    text-transform:uppercase;letter-spacing:.06em}
+
+  /* ── gallery chrome ─────────────────────────────────────────── */
+  /* One row, and it must stay one row: nowrap plus a single shrinkable
+     cell (.topbar-mid) means a narrow window clips the model stats
+     instead of pushing the controls onto a second line. */
+  .topbar{display:flex;align-items:center;gap:9px;flex-shrink:0;flex-wrap:nowrap;
+    padding:6px 12px;background:var(--panel);
+    border-bottom:1px solid var(--line);box-shadow:var(--shadow-seam)}
+  .topbar-mid{display:flex;align-items:center;gap:9px;min-width:0;flex:1;overflow:hidden}
+  .topbar-end{display:flex;align-items:center;gap:6px;flex-shrink:0}
+  .topbar-start{display:flex;align-items:center;gap:7px;flex-shrink:0}
+  .vrule{width:1px;height:22px;background:var(--line);flex-shrink:0}
+  .brandmark{display:flex;align-items:center;gap:7px;white-space:nowrap;flex-shrink:0;
+    text-decoration:none;color:inherit}
+  .brandmark-dot{width:10px;height:10px;border-radius:3px;background:var(--brand);flex-shrink:0}
+  .brandmark-title{font-size:14px;font-weight:800;letter-spacing:-.02em;color:var(--ink)}
+  /* The wordmark does not shrink, so on small laptops it starved the mid cell
+     until the model name had nowhere to sit. The dot keeps the brand present;
+     the functional controls get the width. The arrow goes with the words it
+     annotates: left on its own beside the dot it reads as a stray glyph. */
+  @media (max-width:1200px){
+    .brandmark-title,.brandmark .extarrow{display:none}
+  }
+
+  /* Searchable industry picker: the trigger names the open model, and opens
+     the same palette Cmd-K does rather than a second search of its own. */
+  /* Shrinkable, or a long industry name holds the trigger at its full width and
+     the deficit lands on the fixed control group instead, pushing the last of it
+     (the logo) off the right edge. Shrinking here ellipsises a name nobody needs
+     in full, because the same name sits in the link beside the wordmark. */
+  .indpick{display:inline-flex;align-items:center;gap:8px;max-width:280px;
+    padding:5px 9px;border:1px solid var(--line-strong);border-radius:9px;
+    background:var(--card);color:var(--ink);font-size:12px;font-weight:700;
+    cursor:pointer;white-space:nowrap;flex-shrink:1;min-width:0}
+  .indpick:hover{border-color:var(--brand-bd);background:var(--brand-wash)}
+  .indpick-name{overflow:hidden;text-overflow:ellipsis;min-width:0}
+  .indpick-sec{font-size:10px;font-weight:650;color:var(--faint);flex-shrink:0}
+  .indpick-caret{color:var(--muted);font-size:9px;flex-shrink:0}
+  .loador{display:inline-flex;align-items:center;gap:6px;flex-shrink:0;white-space:nowrap}
+  .loador-sep{font-size:11px;font-weight:650;color:var(--muted)}
+  .loadjson{font-size:11px;font-weight:700;color:var(--brand);cursor:pointer;
+    text-decoration:underline;text-underline-offset:2px}
+  .loadjson:hover{color:var(--ink)}
+  /* The section is context for the name, so it goes before the name thins out. */
+  @media (max-width:1080px){ .indpick-sec{display:none} }
+
+  /* Shrinks last: which model is open matters more than its counts, so the
+     stats give up room first and only a pathological name ellipsizes. It must
+     still be shrinkable, or text-overflow can never engage and the mid cell's
+     overflow:hidden slices the name off mid-letter instead. It is now the link
+     to the model, so it may ellipsise but must never be hidden. */
+  .modelname{display:inline-flex;align-items:baseline;gap:3px;
+    font-size:12px;font-weight:750;color:var(--ink);white-space:nowrap;
+    overflow:hidden;flex-shrink:1;min-width:0;max-width:230px;text-decoration:none}
+  .modelname .lbl{overflow:hidden;text-overflow:ellipsis;min-width:0}
+  a.modelname:hover{color:var(--brand)}
+  a.modelname:hover .extarrow{opacity:1}
+  /* Below this the mid cell can only fund an initial and an ellipsis, and at the
+     bottom of the band the label reached zero width while the arrow survived,
+     leaving an affordance floating between two rules. The picker still names the
+     open industry, so the whole cell leaves together with its trailing rule. */
+  @media (max-width:920px){
+    .modelname,.modelname+.vrule{display:none}
+  }
+
+  /* The two links in the bar say so the same way: a muted arrow that firms up on
+     hover. It never shrinks, so the name ellipsises under it rather than the
+     affordance vanishing. */
+  .extarrow{font-size:9px;line-height:1;opacity:.5;flex-shrink:0;transform:translateY(-1px)}
+
+  /* Opens the bar: sits with the wordmark, not at the trailing edge. */
+  .dbxlogo{display:inline-flex;align-items:center;flex-shrink:0;color:var(--logo-ink)}
+  a.brandmark:hover .brandmark-title{color:var(--brand)}
+  a.brandmark:hover .extarrow{opacity:1}
+
+  .tbtn{height:26px;min-width:26px;padding:0 7px;display:inline-flex;align-items:center;
+    justify-content:center;background:var(--card);color:var(--ink);
+    border:1px solid var(--line);border-radius:7px;cursor:pointer;
+    font-size:11px;font-weight:700;flex-shrink:0}
+  .tbtn.icononly{padding:0 6px}
+  .tbtn svg{display:block}
+  .tbtn:hover{background:var(--well);border-color:var(--line-strong)}
+
+  .seg{display:inline-flex;border:1px solid var(--line);border-radius:9px;overflow:hidden;background:var(--card);flex-shrink:0}
+  .seg button{padding:5px 11px;border:0;background:transparent;color:var(--muted);font-size:11px;
+    font-weight:700;cursor:pointer;letter-spacing:.04em}
+  .seg button+button{border-left:1px solid var(--line)}
+  .seg button:hover{background:var(--veil);color:var(--ink)}
+  .seg button.on{background:var(--brand);color:var(--on-accent)}
+
+  .stat{display:inline-flex;align-items:baseline;gap:4px;font-size:11px;white-space:nowrap}
+  .stat b{font-size:12px;font-weight:800;color:var(--ink)}
+  .stat span{color:var(--muted)}
+  /* The stats are the one thing allowed to disappear when the line runs out of
+     room, because everything beside them is a control.
+
+     Chips do not shrink, so a narrow bar used to slice the last one mid-word
+     ("13 Domain"). Wrapping instead pushes whichever chips do not fit onto a
+     second row that max-height clips away, so a chip is either fully readable
+     or fully absent. 17px is one chip row; the 10px gap puts row two clear.
+
+     The large flex-shrink makes the counts absorb essentially the whole deficit
+     before the model name gives up a pixel, so the name stays whole while the
+     counts thin out and only ellipsises once they are gone. */
+  .statset{display:flex;flex-wrap:wrap;align-content:flex-start;align-items:center;
+    gap:10px;min-width:0;overflow:hidden;max-height:17px;flex-shrink:9999}
+  .statset .stat{flex-shrink:0}
+  /* Must follow .statset's own display rule to win the cascade. Below this the
+     counts are down to a digit or two and worthless, so the whole set goes
+     rather than lingering as a sliced fragment.
+
+     Wrapping only hides a chip that can move to the clipped second row, so it
+     cannot save a chip that is itself wider than the cell: at 1200 the longest
+     industry name left the counts 56px against a 64px "13 Domains" and the chip
+     was sliced. The cell gets viewport minus about 1224px for the longest name
+     in the gallery, so one chip needs roughly 1340px; 1360 keeps a margin. The
+     cost is that short-named models lose their counts a little earlier than they
+     strictly must, which is the trade this element was chosen to absorb. */
+  @media (max-width:1360px){ .statset{display:none} }
+
+  .iconbtn{width:30px;height:28px;display:inline-flex;align-items:center;justify-content:center;
+    padding:0;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:9px;
+    cursor:pointer;font-size:13px}
+  .iconbtn:hover{background:var(--well);border-color:var(--line-strong)}
+
+  .menu{position:absolute;top:calc(100% + 6px);right:0;z-index:4000;min-width:168px;padding:6px;
+    background:var(--card);border:1px solid var(--line-strong);border-radius:11px;box-shadow:var(--shadow-lg)}
+  .menu button{display:flex;align-items:center;gap:8px;width:100%;padding:6px 8px;border:0;
+    background:transparent;color:var(--ink);font-size:12px;font-weight:650;text-align:left;
+    border-radius:7px;cursor:pointer}
+  .menu button:hover{background:var(--veil)}
+  .menu button.on{color:var(--brand)}
+  .swatch{display:inline-flex;gap:2px;flex-shrink:0}
+  .swatch i{width:7px;height:14px;border-radius:2px;display:block}
+
+  .scrim{position:fixed;inset:0;background:var(--scrim);z-index:4500;display:flex;
+    align-items:flex-start;justify-content:center;padding:12vh 16px 16px}
+  .palette{width:min(600px,94vw);max-height:66vh;display:flex;flex-direction:column;
+    background:var(--card);border:1px solid var(--line-strong);border-radius:14px;
+    box-shadow:var(--shadow-xl);overflow:hidden}
+  .palette-head{padding:12px 14px;border-bottom:1px solid var(--line);flex-shrink:0}
+  .palette-list{overflow-y:auto;padding:6px}
+  .palette-row{display:flex;align-items:center;gap:10px;width:100%;padding:8px 10px;border:0;
+    background:transparent;color:var(--ink);font-size:13px;text-align:left;border-radius:8px;cursor:pointer}
+  .palette-row:hover,.palette-row.cursor{background:var(--brand-wash);outline:1px solid var(--brand-bd)}
+  .palette-row small{color:var(--faint);font-size:11px;margin-left:auto;white-space:nowrap}
+
+  .bar{height:3px;background:var(--line);border-radius:2px;overflow:hidden}
+  .bar i{display:block;height:100%;background:var(--brand);transition:width .18s ease-out}
+
+  .tour-hole{position:fixed;border-radius:10px;pointer-events:none;z-index:6000;
+    box-shadow:0 0 0 3px var(--brand),0 0 0 9999px rgba(0,0,0,.55);
+    transition:top .25s cubic-bezier(.4,0,.2,1),left .25s cubic-bezier(.4,0,.2,1),
+      width .25s cubic-bezier(.4,0,.2,1),height .25s cubic-bezier(.4,0,.2,1)}
+  .tour-pop{position:fixed;z-index:6001;width:304px;max-width:calc(100vw - 24px);
+    background:var(--card);color:var(--ink);border:1px solid var(--line-strong);
+    border-radius:14px;box-shadow:var(--shadow-xl);padding:15px 16px 11px}
+  .tour-pop h4{margin:0 0 6px;font-size:14px;font-weight:750;color:var(--ink)}
+  .tour-pop p{margin:0 0 13px;font-size:12.5px;line-height:1.55;color:var(--muted)}
+  .tour-pop kbd{background:var(--well);border:1px solid var(--line-strong);border-radius:5px;
+    padding:0 5px;font-size:11px;font-family:inherit}
+  .tour-row{display:flex;align-items:center;gap:8px}
+  .tour-step{font-size:11px;color:var(--faint);margin-right:auto;letter-spacing:.02em}
+  .tour-skip{background:transparent;border:0;color:var(--faint);cursor:pointer;
+    font:inherit;font-size:12px;padding:6px 4px}
+  .tour-skip:hover{color:var(--muted)}
+</style>
+</head>
+<body>
+<script>(function(){try{
+  var t=localStorage.getItem("dbx-model-theme");
+  var dark = t==="dark" || (!t && window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches);
+  if(dark) document.body.classList.add("theme-dark");
+  var p=localStorage.getItem("dbx-model-pal");
+  if(p && /^[a-z]{3,10}$/.test(p) && p!=="default") document.body.classList.add("pal-"+p);
+}catch(e){}})();</script>
+<div id="root"></div>
+<script>
+/* ─────────────────────────────────────────────────────────
+   MODEL VIEWER - React + Cytoscape.js
+   ─────────────────────────────────────────────────────── */
+const {useState,useEffect,useLayoutEffect,useRef,useCallback,useMemo,memo} = React;
+const h = React.createElement;
+
+// ── Constants ─────────────────────────────────────────────
+const HUE_GROUPS = ['green','teal','blue','slate','violet','plum','rose','coral','amber'];
+const DOMAIN_SLOTS = [
+  '--g-green-line', '--g-teal-line', '--g-blue-line', '--g-slate-line', '--g-violet-line', '--g-plum-line', '--g-rose-line', '--g-coral-line', '--g-amber-line',
+  '--g-green-ink', '--g-teal-ink', '--g-blue-ink', '--g-slate-ink', '--g-violet-ink', '--g-plum-ink', '--g-rose-ink', '--g-coral-ink', '--g-amber-ink',
+];
+const SUBDOMAIN_SLOTS = [
+  '--g-green-head', '--g-teal-head', '--g-blue-head', '--g-slate-head', '--g-violet-head', '--g-plum-head', '--g-rose-head', '--g-coral-head', '--g-amber-head',
+  '--g-green-line', '--g-teal-line', '--g-blue-line', '--g-slate-line', '--g-violet-line', '--g-plum-line', '--g-rose-line', '--g-coral-line', '--g-amber-line',
+  '--g-green-ink', '--g-teal-ink', '--g-blue-ink', '--g-slate-ink', '--g-violet-ink', '--g-plum-ink', '--g-rose-ink', '--g-coral-ink', '--g-amber-ink',
+];
+const DEFAULT_W = 500, DEFAULT_H = 400;
+const TREE_ATTR_CAP = 250;
+
+// ── Theme ─────────────────────────────────────────────────
+const THEME_KEY='dbx-model-theme', PAL_KEY='dbx-model-pal', ANIM_KEY='dbx-model-animate';
+/* Every outbound GitHub link in the chrome points here. Industry model JSON is
+   fetched from upstream main via modelUrls(); manifest.source is not used for loads. */
+const UPSTREAM_REPO={owner:'databricks-industry-solutions',repo:'lakehouse-industry-data-models'};
+const PALETTES=[
+  {id:'default',label:'Default'},{id:'muted',label:'Muted'},{id:'vivid',label:'Vivid'},
+  {id:'ocean',label:'Ocean'},{id:'sunset',label:'Sunset'},{id:'mono',label:'Mono'},
+  {id:'solid',label:'Solid'},{id:'pop',label:'Pop'},{id:'neon',label:'Neon'},
+  {id:'earth',label:'Earth'},{id:'jewel',label:'Jewel'},{id:'nordic',label:'Nordic'},
+  {id:'berry',label:'Berry'},
+];
+const store={
+  get(k,fb){try{return localStorage.getItem(k)||fb;}catch(e){return fb;}},
+  set(k,v){try{localStorage.setItem(k,v);}catch(e){}},
+};
+const GC={code:'amralieg',host:'goatcounter.com'};
+const _gcQueue=[]; let _gcReady=false;
+function gcEnabled(){return GC.code&&GC.code!=='CODE'&&/\.github\.io$/.test(location.hostname);}
+function gcFlush(){
+  if(!window.goatcounter||typeof window.goatcounter.count!=='function') return;
+  while(_gcQueue.length){try{window.goatcounter.count(_gcQueue.shift());}catch(e){}}
+}
+function gcCount(o){ if(!gcEnabled()) return; _gcQueue.push(o); if(_gcReady) gcFlush(); }
+function gcModelView(slug,version,flavour,display){
+  if(!slug) return;
+  const v=(version||'').toUpperCase(),f=(flavour||'').toUpperCase();
+  gcCount({path:`/model/${slug}/${version||'v'}/${flavour||'na'}`,
+           title:`${display||slug} ${v} ${f}`.replace(/\s+/g,' ').trim()});
+}
+function gcEvent(name,title){ gcCount({path:name,title:title||name,event:true}); }
+function gcInit(){
+  if(!gcEnabled()) return;
+  window.goatcounter={no_onload:true};
+  const s=document.createElement('script');
+  s.async=true; s.src='//gc.zgo.at/count.js';
+  s.setAttribute('data-goatcounter',`https://${GC.code}.${GC.host}/count`);
+  s.addEventListener('load',()=>{
+    _gcReady=true;
+    gcCount({path:location.pathname+location.search});
+    gcFlush();
+  });
+  document.head.appendChild(s);
+}
+gcInit();
+function currentTheme(){return document.body.classList.contains('theme-dark')?'dark':'light';}
+function currentPalette(){
+  const m=(document.body.className||'').match(/\bpal-([a-z]+)\b/);
+  return m?m[1]:'default';
+}
+function currentAnimate(){
+  const v=store.get(ANIM_KEY,'1');
+  return v!=='0'&&v!=='false';
+}
+function applyTheme(theme){
+  document.body.classList.toggle('theme-dark',theme==='dark');
+  store.set(THEME_KEY,theme);
+}
+function applyPalette(pal){
+  PALETTES.forEach(p=>document.body.classList.remove('pal-'+p.id));
+  if(pal&&pal!=='default') document.body.classList.add('pal-'+pal);
+  store.set(PAL_KEY,pal||'default');
+}
+
+// ── Graph data extraction ──────────────────────────────────
+function extractGraph(dataModel) {
+  const nodes = [], edges = [];
+  const domainColors = {}, domainStats = {}, domainHierarchy = {}, domainSlots = {};
+  let totalAttrs = 0, totalTags = 0;
+
+  const domains = dataModel.domains || [];
+  domains.forEach((domain, idx) => {
+    const dname = domain.name || `domain_${idx}`;
+    const slot = DOMAIN_SLOTS[idx % DOMAIN_SLOTS.length];
+    const color = 'var('+slot+')';
+    domainColors[dname] = color;
+    domainSlots[dname] = slot;
+
+    let dAttr=0, dFk=0, dTag=0, dTbl=0;
+    domainHierarchy[dname] = {
+      color, slot, description: domain.description||'', division: domain.division||'',
+      tables:{}, subdomains:{}
+    };
+
+    (domain.products||[]).forEach(product => {
+      const tname = product.name||'';
+      const fullId = `${dname}.${tname}`;
+      const subdomain = product.subdomain||'';
+      dTbl++;
+
+      const attrs = product.attributes||[];
+      const attrList = attrs.map(a => {
+        // Handle tags as string or array; detect primary_key
+        const tagsVal = a.tags;
+        const isPk = a.primary_key===true || a.primary_key==='true'
+          || (typeof tagsVal==='string' && tagsVal.toLowerCase().includes('primary_key'))
+          || (Array.isArray(tagsVal) && tagsVal.some(t=>t.toLowerCase().includes('primary_key')));
+        const fk = (a.foreign_key_to||'').trim();
+        return {
+          name: a.name||'', type: a.type||'', fk, pk: isPk,
+          desc: a.description||a.desc||'', tags: Array.isArray(tagsVal)?tagsVal: tagsVal?[tagsVal]:[]
+        };
+      });
+
+      const fkCount = attrList.filter(a=>a.fk).length;
+      const tagArr = Array.isArray(product.tags)?product.tags: product.tags?[product.tags]:[];
+      dAttr+=attrList.length; dFk+=fkCount; dTag+=tagArr.length;
+      totalAttrs+=attrList.length; totalTags+=tagArr.length;
+
+      const tableEntry = {
+        full_id:fullId, description:product.description||'', tags:tagArr,
+        attributes:attrList, attribute_count:attrList.length, fk_count:fkCount, subdomain
+      };
+      domainHierarchy[dname].tables[tname] = tableEntry;
+
+      if(subdomain){
+        if(!domainHierarchy[dname].subdomains[subdomain])
+          domainHierarchy[dname].subdomains[subdomain]={tables:[],attr_count:0,fk_count:0};
+        const sd=domainHierarchy[dname].subdomains[subdomain];
+        sd.tables.push(tname); sd.attr_count+=attrList.length; sd.fk_count+=fkCount;
+      }
+
+      nodes.push({
+        data:{id:fullId,label:tname,
+              parent:`domain_${dname}`,type:'table',
+              domain:dname,subdomain,attribute_count:attrList.length,
+              fk_count:fkCount,tag_count:tagArr.length,color,slot},
+        classes:'table-node'
+      });
+
+      attrList.forEach(attr=>{
+        if(!attr.fk) return;
+        const parts=attr.fk.split('.');
+        if(parts.length<2) return;
+        const targetId=`${parts[0]}.${parts[1]}`;
+        const targetCol=parts[2]||`${parts[1]}_id`;
+        // agent-synthesised FKs carry a `_dbx_fk_*` tag (declared UC FKs do not).
+        const isDbxFk=(attr.tags||[]).some(t=>/(^|_)dbx_fk/i.test(String(t)));
+        edges.push({
+          data:{
+            id:`edge_${fullId}_${targetId}_${attr.name}`,
+            source:fullId,target:targetId,label:attr.name,
+            source_domain:dname,target_domain:parts[0],
+            source_column:attr.name,target_column:targetCol,
+            source_table:tname,target_table:parts[1],fk_full:attr.fk,
+            dbx_fk:isDbxFk
+          },
+          classes:isDbxFk?'fk-edge dbx-fk-edge':'fk-edge'
+        });
+      });
+    });
+
+    domainStats[dname]={table_count:dTbl,attr_count:dAttr,fk_count:dFk,tag_count:dTag};
+    nodes.push({
+      data:{id:`domain_${dname}`,label:dname.toUpperCase(),
+            type:'domain',color,slot,
+            division:domain.division||'',table_count:dTbl,attr_count:dAttr,
+            fk_count:dFk,tag_count:dTag,width:DEFAULT_W,height:DEFAULT_H},
+      classes:'domain-node'
+    });
+  });
+
+  return {nodes,edges,domainColors,domainStats,domainHierarchy,domainSlots,
+          totalAttrs,totalTags,
+          modelName:dataModel.name||'Data Model',
+          modelVersion:dataModel.version||''};
+}
+
+// ── Precompute indexes ─────────────────────────────────────
+function buildIndexes(graphData){
+  const {nodes,edges}=graphData;
+  const tableById={}, domainByName={}, tablesByDomain={};
+  const edgesBySource={}, edgesByTarget={}, edgesWithinDomain={};
+  nodes.forEach(n=>{
+    if(n.classes==='table-node'){
+      tableById[n.data.id]=n;
+      const d=n.data.domain;
+      if(d){(tablesByDomain[d]=tablesByDomain[d]||[]).push(n);}
+    } else if(n.classes==='domain-node'){
+      const k=n.data.id.replace('domain_','');
+      domainByName[k]=n;
+    }
+  });
+  edges.forEach(e=>{
+    const s=e.data.source,t=e.data.target;
+    (edgesBySource[s]=edgesBySource[s]||[]).push(e);
+    (edgesByTarget[t]=edgesByTarget[t]||[]).push(e);
+    const sd=s.split('.')[0],td=t.split('.')[0];
+    if(sd&&sd===td)(edgesWithinDomain[sd]=edgesWithinDomain[sd]||[]).push(e);
+  });
+  return {tableById,domainByName,tablesByDomain,edgesBySource,edgesByTarget,edgesWithinDomain};
+}
+
+// ── Domain view positions ──────────────────────────────────
+function calcDomainViewPositions(filteredNodes){
+  const groups={};
+  filteredNodes.forEach(n=>{
+    if(n.classes==='table-node'||n.classes==='table-node domain-view-node'){
+      const p=n.data.parent||'__ungrouped__';
+      (groups[p]=groups[p]||[]).push(n);
+    }
+  });
+  if(!Object.keys(groups).length) return {};
+  const sorted=Object.entries(groups).sort((a,b)=>a[0]==='__ungrouped__'?1:b[0]==='__ungrouped__'?-1:a[0].localeCompare(b[0]));
+  const ns=130; // spacing between nodes inside a group
+  const pad=160; // extra padding around each group for subdomain box + label
+
+  // Calculate each group's bounding size including padding
+  const groupSizes=sorted.map(([,tables])=>{
+    const cols=Math.max(1,Math.ceil(Math.sqrt(tables.length)));
+    const rows=Math.ceil(tables.length/cols);
+    return {w:cols*ns+pad, h:rows*ns+pad, cols, rows};
+  });
+
+  const numGroups=sorted.length;
+  if(numGroups===1){
+    const tables=sorted[0][1];
+    const {cols}=groupSizes[0];
+    const positions={};
+    tables.forEach((n,i)=>{
+      const row=Math.floor(i/cols),col=i%cols;
+      positions[n.data.id]={x:(col-(cols-1)/2)*ns, y:(row-(Math.ceil(tables.length/cols)-1)/2)*ns};
+    });
+    return positions;
+  }
+
+  // Grid layout: pack subdomain boxes into rows/cols using max width/height per column/row
+  const gap=100;
+  const gCols=Math.ceil(Math.sqrt(numGroups));
+  const gRows=Math.ceil(numGroups/gCols);
+  const colWidths=new Array(gCols).fill(0);
+  const rowHeights=new Array(gRows).fill(0);
+  groupSizes.forEach((g,gi)=>{
+    const gc=gi%gCols, gr=Math.floor(gi/gCols);
+    colWidths[gc]=Math.max(colWidths[gc],g.w);
+    rowHeights[gr]=Math.max(rowHeights[gr],g.h);
+  });
+  const totalW=colWidths.reduce((s,w)=>s+w,0)+(gCols-1)*gap;
+  const totalH=rowHeights.reduce((s,h)=>s+h,0)+(gRows-1)*gap;
+  const colCenters=colWidths.map((w,i)=>{
+    let x=-totalW/2;
+    for(let k=0;k<i;k++) x+=colWidths[k]+gap;
+    return x+w/2;
+  });
+  const rowCenters=rowHeights.map((h,i)=>{
+    let y=-totalH/2;
+    for(let k=0;k<i;k++) y+=rowHeights[k]+gap;
+    return y+h/2;
+  });
+
+  const positions={};
+  sorted.forEach(([,tables],gi)=>{
+    const gc=gi%gCols, gr=Math.floor(gi/gCols);
+    const cx=colCenters[gc], cy=rowCenters[gr];
+    const {cols,rows}=groupSizes[gi];
+    tables.forEach((n,i)=>{
+      const row=Math.floor(i/cols),col=i%cols;
+      positions[n.data.id]={x:cx+(col-(cols-1)/2)*ns, y:cy+(row-(rows-1)/2)*ns};
+    });
+  });
+  return positions;
+}
+
+function subdomainNodeId(dname,sdname){
+  return 'subdomain_'+dname+'_'+sdname;
+}
+function viewFilterKey(type,value){
+  if(!type) return '';
+  return type+'::'+(value&&typeof value==='object'?JSON.stringify(value):(value||''));
+}
+function buildDomainScopeElements(dname,sdOnly,domainHierarchy,domainByName,tablesByDomain,edges,colorForSub){
+  const dh=domainHierarchy[dname]||{};
+  const subs=dh.subdomains||{};
+  const subNames=sdOnly?[sdOnly]:Object.keys(subs).sort();
+  const hasSubs=!!sdOnly||subNames.length>0;
+  const domColor=(domainByName[dname]||{data:{}}).data.color||'var(--muted)';
+  const result=[];
+  const subNodeIds=new Set();
+  if(hasSubs){
+    subNames.forEach((sdname,sdi)=>{
+      if(!sdname) return;
+      const sdId=subdomainNodeId(dname,sdname);
+      subNodeIds.add(sdId);
+      const painted=colorForSub?colorForSub(sdname,sdi):{};
+      const semLbl=String(sdname).replace(/_/g,' ').replace(/-/g,' ');
+      result.push({data:{id:sdId,label:semLbl,type:'subdomain',subdomain:sdname,domain:dname,domain_color:domColor,...painted},classes:'subdomain-node'});
+    });
+  } else {
+    const dn=domainByName[dname];
+    if(dn) result.push(dn);
+  }
+  const visibleIds=new Set();
+  (tablesByDomain[dname]||[]).forEach(n=>{
+    const sd=n.data.subdomain||'';
+    if(sdOnly&&sd!==sdOnly) return;
+    const sdId=hasSubs&&sd?subdomainNodeId(dname,sd):'';
+    const cloned={...n,classes:'table-node domain-view-node',data:{...n.data}};
+    if(hasSubs&&sd&&subNodeIds.has(sdId)) cloned.data.parent=sdId;
+    else if(hasSubs) delete cloned.data.parent;
+    result.push(cloned);
+    visibleIds.add(n.data.id);
+  });
+  (edges||[]).forEach(e=>{
+    if(visibleIds.has(e.data.source)&&visibleIds.has(e.data.target)) result.push(e);
+  });
+  const pos=calcDomainViewPositions(result);
+  result.forEach(n=>{if(n.data&&pos[n.data.id]) n.position=pos[n.data.id];});
+  return result;
+}
+
+// ── Cytoscape stylesheet ──────────────────────────────────
+/* Cytoscape parses its stylesheet itself and never resolves a CSS custom
+   property, so every colour the canvas uses has to be read out of the document
+   as a literal first and re-read whenever the theme or palette changes. */
+const THEME_SLOTS={ink:'--ink',muted:'--muted',faint:'--faint',line:'--line',
+  lineStrong:'--line-strong',bg:'--bg',card:'--card',well:'--well',panel:'--panel',
+  brand:'--brand',gold:'--m-gold',flow:'--flow-neutral',
+  green:'--g-green-line',rose:'--g-rose-line',danger:'--danger'};
+
+function resolveTheme(){
+  const cs=getComputedStyle(document.body);
+  const read=(v,fb)=>(cs.getPropertyValue(v)||'').trim()||fb;
+  const t={};
+  for(const k in THEME_SLOTS) t[k]=read(THEME_SLOTS[k],'#888888');
+  t.domainRing=DOMAIN_SLOTS.map(v=>read(v,'#888888'));
+  t.subdomainRing=SUBDOMAIN_SLOTS.map(v=>read(v,'#888888'));
+  t.slot=(name)=>name?read(name,t.muted):t.muted;
+  t.key=(document.body.className||'')+'|'+t.ink+t.card+t.domainRing.join('');
+  return t;
+}
+
+/* A node keeps the NAME of its colour slot, not the colour, so a palette swap
+   is a re-read rather than a re-layout. */
+function paintElements(elements,t){
+  return elements.map(el=>{
+    const slot=el.data&&el.data.slot;
+    if(!slot) return el;
+    return Object.assign({},el,{data:Object.assign({},el.data,{color:t.slot(slot)})});
+  });
+}
+
+function repaintGraph(cy,t){
+  if(!cy) return;
+  cy.batch(()=>{
+    cy.nodes().forEach(n=>{
+      const slot=n.data('slot');
+      if(slot) n.data('color',t.slot(slot));
+    });
+  });
+}
+
+/* The hue behind a slot name or a var() reference to one, e.g. --g-teal-line and
+   var(--g-teal-ink) both give 'teal'. '' for the non-hue slots (--m-gold,
+   --danger, --brand), whose callers fall back to a neutral. */
+function hueOfSlot(slot){
+  const m=/--g-([a-z]+)-/.exec(slot||'');
+  return m?m[1]:'';
+}
+
+/* Style for a filled chip on a hue. Composed from tile/ink/bd, never from
+   line/head/ink: those are STROKE colours, dark in BOTH themes, so filling with
+   one and writing --ink on top gives a dark block with dark text in light mode.
+   tile/ink flip per theme, so the chip stays legible in both. */
+function hueChip(hue){
+  return hue
+    ?{background:`var(--g-${hue}-tile)`,color:`var(--g-${hue}-ink)`,
+      border:`1px solid var(--g-${hue}-bd)`}
+    :{background:'var(--well)',color:'var(--ink)',border:'1px solid var(--line)'};
+}
+
+function prefersReducedMotion(){
+  return !!(window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+}
+
+/* Entry animation. Every arrangement in this viewer is radial — the main view
+   rings its domains, a domain view rings its products — so a node's finished
+   position is already polar about the centre, and the entry is just that polar
+   pair animated: the radius grows from nothing while an extra twist unwinds to
+   nothing. Everything therefore starts as one dot in the middle and spirals out
+   into place, and no separate set of start positions has to be invented.
+
+   Only childless nodes are moved. Cytoscape derives a compound parent's box from
+   its children, so the domain boxes grow out of the middle for free.
+
+   Edges are held for the run and released in waves on arrival: they are the bulk
+   of the per-frame cost, and holding them is what lets 542 nodes move at frame
+   rate on the largest model. It has to be display, not visibility. A
+   visibility:hidden edge is still walked and its geometry still recomputed every
+   frame, so it bought almost nothing (measured on the largest model: 150ms per
+   frame drawn, 124ms with visibility:hidden, 41ms with display:none).
+
+   Call it with the viewport already fitted: that fit is the destination. */
+function playSpiralIntro(cy,host,cinematic){
+  const w=cy.width(),h=cy.height();
+  if(!w||!h) return null;
+  const zTo=cy.zoom(),pTo=Object.assign({},cy.pan());
+  if(!(zTo>0)) return null;
+
+  const movers=cy.nodes().filter(n=>n.isChildless());
+  if(movers.length<2) return null;
+
+  let sx=0,sy=0;
+  movers.forEach(n=>{const p=n.position();sx+=p.x;sy+=p.y;});
+  const ox=sx/movers.length,oy=sy/movers.length;
+
+  const seeds=[];
+  let rMax=0;
+  movers.forEach(n=>{
+    const p=n.position(),dx=p.x-ox,dy=p.y-oy;
+    const r=Math.hypot(dx,dy);
+    if(r>rMax) rMax=r;
+    seeds.push({n,x:p.x,y:p.y,r,a:Math.atan2(dy,dx)});
+  });
+  // A single point has no radius to grow along, so there is nothing to spiral.
+  if(!(rMax>0)) return null;
+
+  const dur=cinematic?1500:620;
+  const swirl=cinematic?5.2:1.5;   // radians of twist, unwound by arrival
+  const lag=cinematic?0.45:0.22;   // share of the run spent releasing outer rings
+  const lift=cinematic?0.14:0.05;  // the camera opens out as the rings do
+  const edges=cy.edges();
+  const waveTimers=[];
+  const handle={finished:false};
+  let raf=0;
+
+  // Keeping the world point that ends up at the centre of the viewport pinned
+  // there for every intermediate zoom, so the camera opens about the dot rather
+  // than about the canvas origin.
+  const wx=(w/2-pTo.x)/zTo,wy=(h/2-pTo.y)/zTo;
+  const camAt=z=>({zoom:z,pan:{x:w/2-z*wx,y:h/2-z*wy}});
+  const ease=x=>1-Math.pow(1-x,3);
+
+  /* The camera move goes inside the same batch as the positions. On its own it
+     is a second notification in the same frame, and cytoscape answers each one
+     with its own render pass, which halved the frame rate for a move the eye can
+     barely follow. */
+  const place=p=>{
+    cy.batch(()=>{
+      for(let i=0;i<seeds.length;i++){
+        const s=seeds[i];
+        const e=ease(Math.min(1,Math.max(0,(p-lag*(s.r/rMax))/(1-lag))));
+        const r=s.r*e,a=s.a+swirl*(1-e);
+        s.n.position({x:ox+r*Math.cos(a),y:oy+r*Math.sin(a)});
+      }
+      cy.viewport(camAt(zTo*(1+lift*(1-ease(p)))));
+    });
+  };
+  const land=()=>{
+    cy.batch(()=>{for(let i=0;i<seeds.length;i++) seeds[i].n.position({x:seeds[i].x,y:seeds[i].y});});
+    cy.viewport({zoom:zTo,pan:pTo});
+  };
+  const revealEdges=staged=>{
+    const all=edges.toArray();
+    const show=slice=>{if(!cy.destroyed()) cy.batch(()=>slice.forEach(e=>e.removeStyle('display')));};
+    if(!staged||all.length<24){show(all);return;}
+    const size=Math.ceil(all.length/3);
+    for(let i=0;i<3;i++){
+      const slice=all.slice(i*size,(i+1)*size);
+      if(!slice.length) break;
+      waveTimers.push(setTimeout(()=>show(slice),i*100));
+    }
+  };
+  const stop=()=>{
+    if(raf) cancelAnimationFrame(raf);
+    raf=0;
+    waveTimers.forEach(clearTimeout);
+  };
+  /* settle=true means a live viewer took the wheel mid-run: put the graph in its
+     finished state at once, since a half-spiralled model is not a view anyone
+     asked for. settle=false is a teardown, where the nodes this was moving have
+     already been replaced. */
+  handle.cancel=settle=>{
+    if(handle.finished) return;
+    handle.finished=true;
+    stop();
+    if(cy.destroyed()) return;
+    if(settle){land();revealEdges(false);}
+  };
+  const arrive=()=>{
+    if(handle.finished) return;
+    handle.finished=true;
+    stop();
+    if(cy.destroyed()) return;
+    land();
+    revealEdges(true);
+  };
+
+  edges.style('display','none');
+  place(0);
+  if(host){host.classList.remove('cy-flyin');void host.offsetWidth;host.classList.add('cy-flyin');}
+
+  const t0=(window.performance||Date).now();
+  const step=()=>{
+    raf=0;
+    if(handle.finished||cy.destroyed()) return;
+    const p=Math.min(1,((window.performance||Date).now()-t0)/dur);
+    place(p);
+    if(p<1){raf=requestAnimationFrame(step);return;}
+    arrive();
+  };
+  raf=requestAnimationFrame(step);
+  return handle;
+}
+
+function getStylesheet(showDomains=true,sizeScale=1,t=null){
+  t=t||resolveTheme();
+  const s=sizeScale;
+  const fs=(px)=>Math.round(px*s)+'px';
+  const nd=(px)=>Math.round(px*s);
+  const labeledNode=(w,h,bw,bc,bg='data(color)')=>[
+    {selector:`node[bg="${bg}"]`,style:{}}
+  ];
+  const baseStyle=[
+    {selector:'node',style:{
+      content:'',textValign:'bottom',textHalign:'center',fontSize:'14px',fontWeight:'600',
+      fontFamily:'Segoe UI,Inter,-apple-system,sans-serif',
+    }},
+    {selector:'.table-node',style:{
+      shape:'ellipse',width:nd(22),height:nd(22),backgroundColor:'data(color)',
+      borderWidth:2,borderColor:t.card,
+      content:'data(label)',textValign:'bottom',textHalign:'center',
+      fontSize:fs(11),fontWeight:'500',color:t.ink,textMarginY:nd(7),
+      textBackgroundColor:t.card,textBackgroundOpacity:1,
+      textBackgroundPadding:nd(2)+'px '+nd(5)+'px',textBackgroundShape:'roundrectangle',
+    }},
+    {selector:'.domain-view-node',style:{
+      shape:'ellipse',width:nd(42),height:nd(42),backgroundColor:'data(color)',
+      borderWidth:3,borderColor:t.card,
+      content:'data(label)',textValign:'bottom',textHalign:'center',
+      fontSize:fs(15),fontWeight:'700',color:t.ink,
+      textOutlineWidth:0,textMarginY:nd(10),
+      textBackgroundColor:t.card,textBackgroundOpacity:1,
+      textBackgroundPadding:nd(4)+'px '+nd(8)+'px',textBackgroundShape:'roundrectangle',
+    }},
+    {selector:'.table-node:selected',style:{
+      width:nd(35),height:nd(35),borderWidth:4,borderColor:t.gold,backgroundColor:t.gold,
+    }},
+    {selector:'.center-node',style:{
+      shape:'ellipse',width:nd(28),height:nd(28),backgroundColor:'data(color)',
+      borderWidth:3,borderColor:t.gold,
+      content:'data(label)',textValign:'bottom',textHalign:'center',
+      fontSize:fs(11),fontWeight:'600',color:t.ink,
+      textOutlineWidth:0,textMarginY:nd(8),
+      textBackgroundColor:t.card,textBackgroundOpacity:1,
+      textBackgroundPadding:nd(3)+'px '+nd(6)+'px',textBackgroundShape:'roundrectangle',
+    }},
+    {selector:'.fk-source',style:{
+      shape:'ellipse',width:nd(22),height:nd(22),backgroundColor:'data(color)',
+      borderWidth:3,borderColor:t.green,
+      content:'data(label)',textValign:'bottom',textHalign:'center',
+      fontSize:fs(11),fontWeight:'600',color:t.ink,
+      textOutlineWidth:0,textMarginY:nd(8),
+      textBackgroundColor:t.card,textBackgroundOpacity:1,
+      textBackgroundPadding:nd(3)+'px '+nd(6)+'px',textBackgroundShape:'roundrectangle',
+    }},
+    {selector:'.fk-target',style:{
+      shape:'ellipse',width:nd(22),height:nd(22),backgroundColor:'data(color)',
+      borderWidth:3,borderColor:t.rose,
+      content:'data(label)',textValign:'bottom',textHalign:'center',
+      fontSize:fs(11),fontWeight:'600',color:t.ink,
+      textOutlineWidth:0,textMarginY:nd(8),
+      textBackgroundColor:t.card,textBackgroundOpacity:1,
+      textBackgroundPadding:nd(3)+'px '+nd(6)+'px',textBackgroundShape:'roundrectangle',
+    }},
+    // Product/table focus view: bigger node sizes (override .fk-source/.fk-target shrink)
+    {selector:'.domain-view-node.fk-source',style:{
+      width:nd(60),height:nd(60),borderWidth:4,borderColor:t.green,
+      fontSize:fs(16),fontWeight:'700',textMarginY:nd(12),
+      textBackgroundPadding:nd(5)+'px '+nd(10)+'px',
+    }},
+    {selector:'.domain-view-node.fk-target',style:{
+      width:nd(60),height:nd(60),borderWidth:4,borderColor:t.rose,
+      fontSize:fs(16),fontWeight:'700',textMarginY:nd(12),
+      textBackgroundPadding:nd(5)+'px '+nd(10)+'px',
+    }},
+    {selector:'.domain-view-node.center-node',style:{
+      width:nd(85),height:nd(85),borderWidth:6,borderColor:t.gold,
+      fontSize:fs(18),fontWeight:'700',textMarginY:nd(14),
+      textBackgroundPadding:nd(6)+'px '+nd(12)+'px',
+    }},
+    {selector:'edge',style:{
+      width:2,lineColor:t.flow,
+      targetArrowColor:t.flow,targetArrowShape:'triangle',
+      curveStyle:'bezier',opacity:0.8,arrowScale:1,
+    }},
+    {selector:'.outgoing-edge',style:{
+      width:2,lineColor:t.green,targetArrowColor:t.green,opacity:1,
+      label:'data(label)',fontSize:'9px',fontWeight:'600',color:t.ink,
+      textOutlineWidth:0,textBackgroundColor:t.card,
+      textBackgroundOpacity:1,textBackgroundPadding:'2px 5px',
+      textBackgroundShape:'roundrectangle',textRotation:'autorotate',
+    }},
+    {selector:'.incoming-edge',style:{
+      width:2,lineColor:t.rose,targetArrowColor:t.rose,opacity:1,
+    }},
+    {selector:'edge:selected',style:{
+      width:4,lineColor:t.gold,targetArrowColor:t.gold,opacity:1,
+    }},
+    {selector:'.attribute-node',style:{
+      shape:'round-rectangle',width:120,height:60,
+      backgroundColor:'data(color)',borderWidth:3,borderColor:t.card,
+      content:'data(label)',textValign:'center',textHalign:'center',
+      fontSize:'14px',fontWeight:'700',color:t.ink,
+    }},
+    {selector:'.attr-edge',style:{
+      width:2,lineColor:t.muted,lineStyle:'dashed',
+      targetArrowColor:t.muted,targetArrowShape:'triangle',curveStyle:'bezier',
+      opacity:0.7,label:'data(label)',fontSize:'10px',color:t.muted,
+      textBackgroundColor:t.card,textBackgroundOpacity:1,
+      textBackgroundPadding:'3px 6px',textBackgroundShape:'roundrectangle',
+    }},
+    {selector:'.subdomain-node',style:{
+      shape:'round-rectangle',backgroundColor:'data(color)',backgroundOpacity:0.12,
+      borderWidth:3,borderColor:'data(color)',borderOpacity:0.5,borderStyle:'dashed',
+      content:'data(label)',textValign:'top',textHalign:'center',
+      fontSize:'26px',fontWeight:'700',color:t.ink,
+      textOutlineWidth:0,textMarginY:-18,padding:'50px',
+      textBackgroundColor:t.card,textBackgroundOpacity:1,
+      textBackgroundPadding:'10px 18px',textBackgroundShape:'roundrectangle',
+    }},
+  ];
+  const domainStyle=showDomains?{selector:'.domain-node',style:{
+    shape:'round-rectangle',
+    backgroundColor:'data(color)',backgroundOpacity:0.12,
+    borderWidth:3,borderColor:'data(color)',borderOpacity:0.4,
+    content:'data(label)',textValign:'top',textHalign:'center',
+    fontSize:'28px',fontWeight:'700',color:t.ink,
+    textOutlineWidth:0,textMarginY:-22,padding:'50px',
+    textBackgroundColor:t.card,textBackgroundOpacity:1,
+    textBackgroundPadding:'12px 20px',textBackgroundShape:'roundrectangle',
+  }}:{selector:'.domain-node',style:{
+    backgroundOpacity:0,borderWidth:0,content:'',padding:0,
+  }};
+  const subdomainHide=showDomains?{}:{selector:'.subdomain-node',style:{
+    width:0,height:0,backgroundOpacity:0,borderWidth:0,borderOpacity:0,content:'',padding:0,
+  }};
+  return [...baseStyle,domainStyle,...(subdomainHide.selector?[subdomainHide]:[])];
+
+}
+
+// ── LAYOUT CONFIG ─────────────────────────────────────────
+const CIRCLE_LAYOUT={name:'circle',animate:false,fit:true,padding:40,avoidOverlap:true,spacingFactor:1.2};
+
+// ── API helpers ────────────────────────────────────────────
+async function apiFetch(url){
+  const r=await fetch(url);
+  if(!r.ok) throw new Error(`HTTP ${r.status}`);
+  return r.json();
+}
+
+// ── Tree Component ─────────────────────────────────────────
+const TreeNode=memo(({domainName,domainData,expandedDomains,expandedTables,
+                      onToggleDomain,onToggleTable,onClickDomain,onClickSubdomain,onClickTable,onClickAttr,searchTerm})=>{
+  const {color,tables={},subdomains={},division=''}=domainData;
+  const isExpanded=expandedDomains.has(domainName);
+  const tableEntries=useMemo(()=>Object.entries(tables).sort((a,b)=>a[0].localeCompare(b[0])),[tables]);
+  const st=searchTerm.toLowerCase();
+  const domainMatches=!st||domainName.toLowerCase().includes(st);
+  const matchingTables=useMemo(()=>!st?tableEntries:tableEntries.filter(([tn])=>tn.toLowerCase().includes(st)),[tableEntries,st]);
+  if(st&&!domainMatches&&!matchingTables.length) return null;
+  const showTables=isExpanded||(st&&matchingTables.length>0);
+  const visibleTables=st?matchingTables:tableEntries;
+  const visibleCount=visibleTables.length;
+  const divHues={'operations':'coral','business':'blue','corporate':'amber'};
+  const divAbbr={'operations':'OPS','business':'BIZ','corporate':'COR'};
+  const divLower=(division||'').toLowerCase();
+  const hasSubs=Object.keys(subdomains).length>0;
+
+  function renderTableRow(tname,tdata,indent){
+    const fullId=tdata.full_id||`${domainName}.${tname}`;
+    const attrs=tdata.attributes||[];
+    const sortedAttrs=[...attrs].sort((a,b)=>a.name.localeCompare(b.name));
+    const isTblExp=expandedTables.has(fullId);
+    return h('div',{key:fullId,style:{marginLeft:indent,marginBottom:1}},
+      h('div',{className:'tree-item',style:{display:'flex',alignItems:'center',padding:'4px 0',cursor:'pointer'}},
+        h('button',{
+          onClick:e=>{e.stopPropagation();onToggleTable(fullId);},
+          style:{width:18,height:18,padding:0,background:'transparent',border:'1px solid var(--line)',
+                 borderRadius:3,color:'var(--muted)',cursor:'pointer',fontSize:12,lineHeight:'14px',
+                 marginRight:6,flexShrink:0,display:'flex',alignItems:'center',justifyContent:'center'}
+        },isTblExp?'−':'+'),
+        h('span',{style:{fontSize:10,marginRight:4}},'📊'),
+        h('span',{
+          style:{fontSize:11,color:'var(--brand)',cursor:'pointer',flex:1,overflow:'hidden',textOverflow:'ellipsis',whiteSpace:'nowrap'},
+          onClick:()=>onClickTable(fullId)
+        },tname),
+        h('span',{style:{fontSize:9,color:'var(--line-strong)',marginLeft:5}},'('+sortedAttrs.length+')')
+      ),
+      isTblExp&&h('div',{key:'attrs'},[
+        ...sortedAttrs.slice(0,TREE_ATTR_CAP).map(attr=>{
+        const isPk=attr.pk;
+        const isFk=!!attr.fk;
+        const icon=isPk?'🔑':isFk?'🔗':'•';
+        const iconColor=isPk?'var(--m-gold)':isFk?'var(--danger)':'var(--line-strong)';
+        const attrId=`${fullId}.${attr.name}`;
+        return h('div',{key:attrId,className:'tree-item',
+                        style:{display:'flex',alignItems:'center',padding:'3px 0',marginLeft:indent+24,cursor:'pointer'},
+                        onClick:()=>onClickAttr(attrId)},
+          h('span',{style:{fontSize:10,color:iconColor,marginRight:6,width:14,flexShrink:0}},icon),
+          h('span',{style:{fontSize:10,color:'var(--ink)',flex:1,overflow:'hidden',textOverflow:'ellipsis',whiteSpace:'nowrap'}},attr.name),
+          h('span',{style:{fontSize:9,color:'var(--faint)',marginLeft:5}},attr.type)
+        );
+      }),
+        sortedAttrs.length>TREE_ATTR_CAP&&h('div',{key:'__more',
+          style:{fontSize:9,color:'var(--muted)',fontStyle:'italic',marginLeft:indent+24,padding:'3px 0'}},
+          `… ${sortedAttrs.length-TREE_ATTR_CAP} more attributes (click the product to view all)`)
+      ])
+    );
+  }
+
+  return h('div',{style:{marginBottom:2}},
+    h('div',{className:'tree-item'},
+      h('div',{style:{display:'flex',alignItems:'center',padding:'6px 0'}},
+        h('button',{
+          onClick:e=>{e.stopPropagation();onToggleDomain(domainName);},
+          style:{width:20,height:20,padding:0,background:'transparent',border:'1px solid var(--line-strong)',
+                 borderRadius:3,color:'var(--ink)',cursor:'pointer',fontSize:14,lineHeight:'16px',
+                 marginRight:8,flexShrink:0,display:'flex',alignItems:'center',justifyContent:'center'}
+        },isExpanded?'−':'+'),
+        h('div',{style:{width:12,height:12,background:color,borderRadius:3,marginRight:8,flexShrink:0}}),
+        h('span',{
+          style:{fontSize:12,color:'var(--ink)',cursor:'pointer',overflow:'hidden',textOverflow:'ellipsis',whiteSpace:'nowrap',flex:1},
+          onClick:()=>onClickDomain(domainName)
+        },domainName.replace(/_/g,' ').replace(/\b\w/g,c=>c.toUpperCase())),
+        h('span',{style:{fontSize:10,color:'var(--faint)',marginLeft:5}},'('+visibleCount+')'),
+        divHues[divLower]&&h('span',{style:{
+          display:'inline-block',padding:'1px 4px',...hueChip(divHues[divLower]),
+          borderRadius:3,fontSize:8,fontWeight:'bold',marginLeft:5,flexShrink:0,lineHeight:'12px'
+        }},divAbbr[divLower]||divLower.slice(0,3).toUpperCase())
+      )
+    ),
+    showTables&&h('div',{},
+      hasSubs
+        ? h('div',{},
+            ...Object.keys(subdomains).sort().map(sdname=>{
+              const sdTables=visibleTables.filter(([,d])=>(d.subdomain||'')===sdname);
+              const ungrouped=visibleTables.filter(([,d])=>!(d.subdomain||''));
+              return [
+                h('div',{key:sdname,style:{marginLeft:28,marginBottom:1,borderBottom:'1px solid var(--veil)'}},
+                  h('div',{style:{display:'flex',alignItems:'center',padding:'5px 0'}},
+                    h('span',{style:{fontSize:8,color,marginRight:6}},'◆'),
+                    h('span',{className:'subdomain-label',style:{flex:1,cursor:'pointer'},
+                      onClick:()=>onClickSubdomain&&onClickSubdomain(domainName,sdname)},
+                      sdname.replace(/_/g,' ').replace(/-/g,' ')),
+                    h('span',{style:{fontSize:9,color:'var(--line-strong)',marginLeft:5}},'('+sdTables.length+')')
+                  )
+                ),
+                ...sdTables.map(([tn,td])=>renderTableRow(tn,td,42)),
+              ];
+            }).flat(),
+            ...visibleTables.filter(([,d])=>!(d.subdomain||'')).map(([tn,td])=>renderTableRow(tn,td,28))
+          )
+        : visibleTables.map(([tn,td])=>renderTableRow(tn,td,28))
+    )
+  );
+});
+
+// ── Node Info Panel ────────────────────────────────────────
+function NodeInfoPanel({selectedNode,selectedEdge,treeClick,graphData,domainSizes,setDomainSizes,filterState,onClickSubdomain}){
+  if(!graphData) return h('div',{style:{padding:'15px'}},
+    h('h3',{className:'section-header',style:{borderBottom:'1px solid var(--line)',paddingBottom:10,marginBottom:15}},'📌 Details'),
+    h('p',{style:{color:'var(--muted)',fontSize:12,fontStyle:'italic'}},'Click a node to see details'),
+    h('div',{style:{marginTop:20}},
+      h('p',{style:{color:'var(--brand)',fontSize:11,fontWeight:'bold'}},'💡 Tips:'),
+      h('p',{style:{color:'var(--faint)',fontSize:10,marginTop:5}},'• Click node to focus'),
+      h('p',{style:{color:'var(--faint)',fontSize:10,marginTop:3}},'• Click domain to filter'),
+      h('p',{style:{color:'var(--faint)',fontSize:10,marginTop:3}},'• Double-click for FK view'),
+      h('p',{style:{color:'var(--faint)',fontSize:10,marginTop:3}},'• Click edge for details'),
+    )
+  );
+
+  const {domainHierarchy={},domainColors={},domainStats={}}=graphData;
+
+  // Edge info
+  if(selectedEdge&&(!treeClick)){
+    const e=selectedEdge;
+    const srcDomain=domainColors[e.source_domain]||'var(--muted)';
+    const tgtDomain=domainColors[e.target_domain]||'var(--muted)';
+    return h('div',{style:{padding:'15px',overflowY:'auto',height:'100%'}},
+      h('div',{style:{display:'flex',alignItems:'center',marginBottom:10}},
+        h('span',{style:{fontSize:20,marginRight:10}},'🔗'),
+        h('div',{},
+          h('span',{style:{fontSize:14,fontWeight:'bold',color:'var(--ink)',display:'block'}},'Relationship'),
+          h('span',{style:{fontSize:10,color:'var(--muted)'}},`${e.source_table} → ${e.target_table}`)
+        )
+      ),
+      h('div',{className:'domain-box',style:{marginBottom:8}},
+        h('div',{style:{display:'flex',alignItems:'center',marginBottom:4}},
+          h('div',{style:{width:10,height:10,background:srcDomain,borderRadius:'50%',marginRight:6}}),
+          h('span',{style:{color:'var(--brand)',fontSize:11}},'Source: '),
+          h('span',{style:{color:'var(--ink)',fontSize:11,marginLeft:4}},e.source_table),
+        ),
+        h('div',{style:{fontSize:10,color:'var(--muted)',marginLeft:16}},'Column: ',h('span',{style:{color:'var(--m-gold)'}},e.source_column))
+      ),
+      h('div',{className:'domain-box'},
+        h('div',{style:{display:'flex',alignItems:'center',marginBottom:4}},
+          h('div',{style:{width:10,height:10,background:tgtDomain,borderRadius:'50%',marginRight:6}}),
+          h('span',{style:{color:'var(--g-rose-line)',fontSize:11}},'Target: '),
+          h('span',{style:{color:'var(--ink)',fontSize:11,marginLeft:4}},e.target_table),
+        ),
+        h('div',{style:{fontSize:10,color:'var(--muted)',marginLeft:16}},'Column: ',h('span',{style:{color:'var(--m-gold)'}},e.target_column))
+      )
+    );
+  }
+
+  // Determine what to show
+  let nodeData=null, nodeType=null;
+  if(treeClick){
+    nodeType=treeClick.type;
+    if(nodeType==='table'){
+      const [dname,tname]=(treeClick.value||'').split('.');
+      const ddata=domainHierarchy[dname]||{};
+      nodeData={type:'table',id:treeClick.value,label:tname,domain:dname,
+                color:ddata.color||'var(--muted)',
+                ...((ddata.tables||{})[tname]||{})};
+    } else if(nodeType==='domain'){
+      const ddata=domainHierarchy[treeClick.value]||{};
+      nodeData={type:'domain',id:`domain_${treeClick.value}`,
+                label:(treeClick.value||'').toUpperCase(),
+                color:ddata.color||'var(--muted)',...ddata};
+    } else if(nodeType==='subdomain'){
+      const v=treeClick.value||{};
+      const dname=v.domain||'';
+      const sdname=v.subdomain||'';
+      const ddata=domainHierarchy[dname]||{};
+      nodeData={type:'subdomain',id:subdomainNodeId(dname,sdname),
+                label:String(sdname).replace(/_/g,' ').replace(/-/g,' '),
+                domain:dname,subdomain:sdname,color:ddata.color||'var(--muted)'};
+    } else if(nodeType==='attribute'){
+      const parts=(treeClick.value||'').split('.');
+      const dname=parts[0],tname=parts[1],aname=parts.slice(2).join('.');
+      const ddata=domainHierarchy[dname]||{};
+      const tdata=(ddata.tables||{})[tname]||{};
+      const ainfo=(tdata.attributes||[]).find(a=>a.name===aname)||{};
+      nodeData={type:'attribute',id:treeClick.value,label:aname,
+                domain:dname,table:tname,color:ddata.color||'var(--brand)',...ainfo};
+    }
+  } else if(selectedNode){
+    nodeType=selectedNode.type;
+    nodeData=selectedNode;
+    if(nodeType==='table'){
+      const [dname,tname]=(selectedNode.id||'').split('.');
+      const ddata=domainHierarchy[dname]||{};
+      const tdata=(ddata.tables||{})[tname]||{};
+      nodeData={...selectedNode,...tdata,domain:dname,label:tname,color:selectedNode.color||ddata.color||'var(--muted)'};
+    } else if(nodeType==='domain'){
+      const dname=(selectedNode.id||'').replace('domain_','');
+      const ddata=domainHierarchy[dname]||{};
+      nodeData={...selectedNode,...ddata,color:selectedNode.color||ddata.color||'var(--muted)'};
+    }
+    /* A canvas click carries the colour cytoscape had resolved when it was
+       clicked, which is a literal from whichever theme was live then, so the
+       panel kept painting the old theme after a swap. Re-deriving it from the
+       node's slot hands the resolution back to the DOM, which is what makes the
+       tree-click path follow the theme already. */
+    if(nodeData&&nodeData.slot) nodeData={...nodeData,color:`var(${nodeData.slot})`};
+  }
+
+  if(!nodeData) return h('div',{style:{padding:'15px'}},
+    h('h3',{className:'section-header',style:{borderBottom:'1px solid var(--line)',paddingBottom:10,marginBottom:15}},'📌 Details'),
+    h('p',{style:{color:'var(--muted)',fontSize:12,fontStyle:'italic'}},'Click a node or edge to see details'),
+  );
+
+  // Domain panel
+  if(nodeData.type==='domain'){
+    const dname=(nodeData.id||'').replace('domain_','')|| nodeData.label||'';
+    const dstats=domainStats[dname]||{};
+    const subs=nodeData.subdomains||{};
+    const viewKey=filterState?`domain:${(filterState.value||'')}`:null;
+    const curSizes=(domainSizes||{});
+    const curDomSizes=curSizes[viewKey||'main']||{};
+    const domId=nodeData.id||`domain_${dname}`;
+    const curW=(curDomSizes[domId]||{}).width||DEFAULT_W;
+    const curH=(curDomSizes[domId]||{}).height||DEFAULT_H;
+    const setSize=(w,h)=>{
+      const vk=viewKey||'main';
+      setDomainSizes(prev=>{
+        const vkSizes={...(prev[vk]||{})};
+        vkSizes[domId]={width:w,height:h};
+        return{...prev,[vk]:vkSizes};
+      });
+    };
+    return h('div',{style:{padding:'15px',overflowY:'auto',height:'100%',display:'flex',flexDirection:'column'}},
+      h('div',{style:{display:'flex',alignItems:'center',marginBottom:15}},
+        h('div',{style:{width:20,height:20,background:nodeData.color,borderRadius:4,marginRight:10}}),
+        h('span',{style:{fontSize:16,fontWeight:'bold',color:'var(--ink)'}},(dname||'').toUpperCase())
+      ),
+      h('div',{className:'domain-box',style:{marginBottom:10}},
+        h('div',{style:{display:'flex',flexWrap:'wrap',gap:4}},
+          h('span',{style:{color:'var(--brand)',fontSize:11,marginRight:15}},'📊 '+(dstats.table_count||0)+' data products'),
+          h('span',{style:{color:'var(--g-amber-line)',fontSize:11}},'📋 '+(dstats.attr_count||0)+' attrs'),
+          h('br',{}),
+          h('span',{style:{color:'var(--danger)',fontSize:11,marginRight:15}},'🔗 '+(dstats.fk_count||0)+' FKs'),
+          (dstats.tag_count||0)>0&&h('span',{style:{color:'var(--g-violet-line)',fontSize:11}},
+            '🏷️ '+dstats.tag_count+' tags'),
+        )
+      ),
+      nodeData.description&&h('div',{style:{background:'var(--well)',borderRadius:6,padding:10,marginBottom:10}},
+        h('p',{style:{color:'var(--ink)',fontSize:11,lineHeight:1.6,margin:0}},nodeData.description)
+      ),
+      Object.keys(subs).length>0&&h('div',{},
+        h('div',{className:'section-header'},'Subdomains'),
+        ...Object.keys(subs).sort().map(sdname=>{
+          const sd=subs[sdname];
+          return h('div',{key:sdname,style:{padding:10,background:'var(--well)',borderRadius:6,
+                                            borderLeft:`3px solid ${nodeData.color}`,marginBottom:8,cursor:onClickSubdomain?'pointer':'default'},
+              onClick:()=>onClickSubdomain&&onClickSubdomain(dname,sdname)},
+            h('div',{style:{display:'flex',alignItems:'center',marginBottom:4}},
+              h('span',{style:{fontSize:10,color:nodeData.color,marginRight:6}},'◆'),
+              h('span',{style:{fontSize:12,fontWeight:600,color:'var(--ink)',flex:1}},sdname.replace(/_/g,' ').replace(/-/g,' ')),
+              h('span',{style:{fontSize:10,borderRadius:10,padding:'1px 7px',fontWeight:'bold',
+                ...hueChip(hueOfSlot(nodeData.slot||nodeData.color))}},''+sd.tables.length)
+            ),
+            h('div',{style:{fontSize:10,color:'var(--muted)',marginBottom:4}},'📋 '+sd.attr_count+' attrs  🔗 '+sd.fk_count+' FKs'),
+            h('div',{style:{display:'flex',flexWrap:'wrap'}},
+              sd.tables.map(t=>h('span',{key:t,style:{
+                display:'inline-block',padding:'2px 7px',background:'var(--brand-wash)',
+                color:'var(--brand)',borderRadius:3,fontSize:9,marginRight:4,marginBottom:4,
+                border:'1px solid var(--brand-bd)'
+              }},t))
+            )
+          );
+        })
+      )
+    );
+  }
+
+  // Subdomain panel
+  if(nodeData.type==='subdomain'){
+    const sdId=nodeData.id||'';
+    const parts=sdId.split('_');
+    const parentDomain=nodeData.domain||parts[1]||'';
+    const sdKey=nodeData.subdomain||parts.slice(2).join('_');
+    const ddata=domainHierarchy[parentDomain]||{};
+    const sdInfo=(ddata.subdomains||{})[sdKey]||{};
+    return h('div',{style:{padding:'15px',overflowY:'auto',height:'100%'}},
+      h('div',{style:{display:'flex',alignItems:'center',marginBottom:15}},
+        h('span',{style:{fontSize:14,color:nodeData.color,marginRight:10}},'◆'),
+        h('div',{},
+          h('span',{style:{fontSize:16,fontWeight:'bold',color:'var(--ink)',display:'block'}},(nodeData.label||'').replace(/_/g,' ')),
+          h('span',{style:{fontSize:10,color:nodeData.color}},'Subdomain of '+parentDomain.replace(/_/g,' '))
+        )
+      ),
+      h('div',{className:'domain-box',style:{marginBottom:12}},
+        h('span',{style:{color:'var(--brand)',fontSize:11,marginRight:15}},'📊 '+(sdInfo.tables||[]).length+' data products'),
+        h('span',{style:{color:'var(--g-amber-line)',fontSize:11,marginRight:15}},'📋 '+(sdInfo.attr_count||0)+' attrs'),
+        h('span',{style:{color:'var(--danger)',fontSize:11}},'🔗 '+(sdInfo.fk_count||0)+' FKs'),
+      ),
+      h('div',{className:'section-header'},'Data Products'),
+      h('div',{style:{display:'flex',flexWrap:'wrap'}},
+        (sdInfo.tables||[]).map(t=>h('span',{key:t,style:{
+          display:'inline-block',padding:'4px 10px',background:'var(--brand-wash)',
+          color:'var(--brand)',borderRadius:4,fontSize:11,marginRight:5,marginBottom:5,
+          border:'1px solid var(--brand-bd)'
+        }},t))
+      )
+    );
+  }
+
+  // Table panel
+  if(nodeData.type==='table'){
+    const tname=nodeData.label||(nodeData.id||'').split('.').pop()||'';
+    const dname=nodeData.domain||'';
+    const attrs=nodeData.attributes||[];
+    const tags=Array.isArray(nodeData.tags)?nodeData.tags:nodeData.tags?[nodeData.tags]:[];
+    const pkAttrs=attrs.filter(a=>a.pk);
+    const fkAttrs=attrs.filter(a=>a.fk&&!a.pk);
+    const otherAttrs=attrs.filter(a=>!a.pk&&!a.fk);
+    const sortedAttrs=[...pkAttrs,...fkAttrs,...otherAttrs];
+    return h('div',{style:{padding:'15px',display:'flex',flexDirection:'column',height:'100%'}},
+      h('div',{style:{display:'flex',alignItems:'center',marginBottom:10}},
+        h('div',{style:{width:20,height:20,background:nodeData.color,borderRadius:'50%',marginRight:10,
+                        border:'2px solid var(--card)'}}),
+        h('div',{},
+          h('span',{style:{fontSize:16,fontWeight:'bold',color:'var(--ink)',display:'block'}},tname),
+          h('span',{style:{fontSize:10,color:nodeData.color}},dname.replace(/_/g,' ').replace(/\b\w/g,c=>c.toUpperCase())),
+          nodeData.subdomain&&h('span',{style:{fontSize:10,color:'var(--muted)'}},' › '+nodeData.subdomain.replace(/_/g,' '))
+        )
+      ),
+      h('div',{className:'domain-box',style:{marginBottom:10}},
+        h('span',{style:{color:'var(--brand)',fontSize:11,marginRight:15}},'📊 '+(nodeData.attribute_count||attrs.length)+' attrs'),
+        h('span',{style:{color:'var(--danger)',fontSize:11,marginRight:15}},'🔗 '+(nodeData.fk_count||0)+' FKs'),
+        tags.length>0&&h('span',{style:{color:'var(--g-violet-line)',fontSize:11}},
+          '🏷️ '+tags.length+' tags'),
+      ),
+      nodeData.description&&h('p',{style:{
+        color:'var(--ink)',fontSize:13,lineHeight:1.6,marginBottom:12,padding:8,
+        background:'var(--veil)',borderRadius:4,flexShrink:0,maxHeight:'40vh',overflowY:'auto',
+        borderLeft:`3px solid ${nodeData.color}`
+      }},nodeData.description),
+      tags.length>0&&h('div',{style:{marginBottom:10}},
+        tags.map(t=>h('span',{key:t,className:'tag-pill'},t))
+      ),
+      h('div',{className:'section-header'},'Attributes'),
+      h('div',{style:{flex:1,minHeight:0,overflowY:'auto',background:'var(--well)',borderRadius:6,padding:8}},
+        sortedAttrs.map(attr=>{
+          const isPk=attr.pk;
+          const isFk=!!attr.fk;
+          const icon=isPk?'🔑 ':isFk?'🔗 ':'• ';
+          const iconColor=isPk?'var(--m-gold)':isFk?'var(--danger)':'var(--line-strong)';
+          return h('div',{key:attr.name,className:'attr-row'},
+            h('div',{style:{display:'flex',alignItems:'center'}},
+              h('span',{style:{color:iconColor,fontSize:11,marginRight:4,width:18}},icon),
+              h('span',{style:{color:'var(--ink)',fontSize:13,fontWeight:'bold',flex:1}},attr.name),
+              h('span',{style:{color:'var(--brand)',fontSize:10,marginLeft:8}},attr.type)
+            ),
+            (isFk||attr.desc)&&h('div',{style:{marginLeft:22,marginTop:2}},
+              isFk&&h('span',{style:{color:'var(--danger)',fontSize:10}},'→ '+attr.fk),
+              attr.desc&&h('p',{style:{color:'var(--muted)',fontSize:10,margin:'2px 0 0 0',lineHeight:1.4}},
+                attr.desc.length>100?attr.desc.slice(0,100)+'...':attr.desc)
+            )
+          );
+        })
+      )
+    );
+  }
+
+  // Attribute panel
+  if(nodeData.type==='attribute'){
+    const color=nodeData.pk?'var(--m-gold)':nodeData.fk?'var(--danger)':(domainColors[nodeData.domain]||'var(--brand)');
+    return h('div',{style:{padding:'15px',overflowY:'auto',height:'100%'}},
+      h('div',{style:{display:'flex',alignItems:'center',marginBottom:10}},
+        h('span',{style:{fontSize:16,color,marginRight:10}},'📊'),
+        h('div',{},
+          h('span',{style:{fontSize:16,fontWeight:'bold',color:'var(--ink)',display:'block'}},nodeData.label||nodeData.name||''),
+          h('span',{style:{fontSize:10,color:'var(--muted)'}},nodeData.domain+'.'+nodeData.table)
+        )
+      ),
+      h('div',{className:'domain-box',style:{marginBottom:10}},
+        h('div',{},'Type: ',h('span',{style:{color:'var(--brand)',fontSize:12}},nodeData.type||'Unknown')),
+        nodeData.pk&&h('div',{style:{color:'var(--m-gold)',fontSize:11,marginTop:4}},'🔑 Primary Key'),
+        nodeData.fk&&h('div',{style:{color:'var(--danger)',fontSize:11,marginTop:4}},'🔗 FK → '+nodeData.fk)
+      ),
+      nodeData.desc&&h('p',{style:{color:'var(--ink)',fontSize:12,lineHeight:1.6}},nodeData.desc)
+    );
+  }
+  return null;
+}
+
+// ── Main App ──────────────────────────────────────────────
+/* ─────────────────────────────────────────────────────────
+   GALLERY — industry navigation over a CI-generated manifest
+   ───────────────────────────────────────────────────────── */
+
+const JSDELIVR_MAX_BYTES=20*1024*1024;   // jsDelivr refuses to serve above this
+const FLAVOURS=[{id:'ecm',label:'ECM',title:'Enterprise Canonical Model — the full model'},
+                {id:'mvm',label:'MVM',title:'Minimum Viable Model — the core subset'}];
+
+/* There is no landing page, so a first-ever visit has to open something.
+   Retail MVM is the pick: recognisable, and small enough to be interactive
+   quickly. `version:null` resolves to the industry's latest. */
+const DEFAULT_SEL={industry:'retail',version:null,flavour:'mvm'};
+const SEL_LS_KEY='dbx-model-sel';
+
+function readStoredSel(){
+  try{
+    const raw=localStorage.getItem(SEL_LS_KEY);
+    if(!raw) return null;
+    const s=JSON.parse(raw);
+    if(!s||typeof s.industry!=='string') return null;
+    return {industry:s.industry,
+            version:typeof s.version==='string'?s.version:null,
+            flavour:s.flavour==='mvm'?'mvm':'ecm'};
+  }catch(_){ return null; }
+}
+function writeStoredSel(sel){
+  try{ localStorage.setItem(SEL_LS_KEY,JSON.stringify(sel)); }catch(_){}
+}
+
+function fmtBytes(n){
+  if(!n&&n!==0) return '';
+  if(n<1024) return n+' B';
+  if(n<1048576) return (n/1024).toFixed(0)+' KB';
+  return (n/1048576).toFixed(n<10485760?1:0)+' MB';
+}
+/* Grouped in full rather than abbreviated: the top line is now the only place
+   these counts appear, so "6.4k" would throw away detail nothing else shows. */
+function fmtCount(n){
+  if(n==null) return '—';
+  return Number(n).toLocaleString('en-US');
+}
+
+function findIndustry(manifest,slug){
+  return (manifest.industries||[]).find(i=>i.slug===slug)||null;
+}
+function sortIndustries(list){
+  return (list||[]).slice().sort((a,b)=>
+    String(a.display||a.slug).localeCompare(String(b.display||b.slug),undefined,{sensitivity:'base'}));
+}
+function findEntry(industry,version,flavour){
+  if(!industry) return null;
+  const v=(industry.versions||[]).find(x=>x.version===version)
+        ||(industry.versions||[]).find(x=>x.version===industry.latest);
+  if(!v) return null;
+  const f=(v.flavours||[]).find(x=>x.flavour===flavour)||(v.flavours||[])[0];
+  return f?{...f,version:v.version}:null;
+}
+
+/* Repo landing page on upstream, deliberately unpinned: the wordmark should
+   lead to the canonical project, not to whichever fork served this build. */
+function repoHomeLink(){
+  return `https://github.com/${UPSTREAM_REPO.owner}/${UPSTREAM_REPO.repo}`;
+}
+
+/* The GitHub page for model.json's own folder on upstream, where GitHub renders
+   that model's readme beside its docs, metrics and diagram. Uses main on
+   upstream so a fork-only commit SHA does not 404 when the visitor clicks through. */
+function modelDirLink(_source,entry){
+  if(!entry||!entry.path) return '';
+  const dir=entry.path.replace(/\/[^/]+$/,'');
+  if(!dir||dir===entry.path) return '';
+  return `https://github.com/${UPSTREAM_REPO.owner}/${UPSTREAM_REPO.repo}/tree/main/${dir}`;
+}
+
+/* Industry models always load from the canonical upstream repo on main, even when
+   manifest.source points at a fork's Pages build. Paths still come from the manifest. */
+function modelUrls(path,bytes){
+  const {owner,repo}=UPSTREAM_REPO;
+  const ref='main';
+  const raw=`https://raw.githubusercontent.com/${owner}/${repo}/${ref}/${path}`;
+  if(bytes>JSDELIVR_MAX_BYTES) return [raw];
+  return [`https://cdn.jsdelivr.net/gh/${owner}/${repo}@${ref}/${path}`,raw];
+}
+
+function modelDocsXlsxPath(slug,version,flavour){
+  return `data-models/${slug}/${version}/${flavour}/docs/${slug}_model_${version}_${flavour}.xlsx`;
+}
+function modelDocsXlsxUrl(slug,version,flavour){
+  const path=modelDocsXlsxPath(slug,version,flavour);
+  const {owner,repo}=UPSTREAM_REPO;
+  return `https://raw.githubusercontent.com/${owner}/${repo}/main/${path}`;
+}
+const VIEW_MIN_ZOOM_FLOOR=1e-5;
+const VIEW_MIN_ZOOM_CAP=0.01;
+const VIEW_MAX_FIT_ZOOM=1.8;
+
+function fitZoomNeeded(cy,pad){
+  const w=cy.width(),h=cy.height();
+  if(!w||!h) return null;
+  if(!cy.elements().length) return null;
+  const bb=cy.elements().boundingBox({includeLabels:true});
+  if(!(bb.w>0&&bb.h>0)) return null;
+  return Math.min((w-2*pad)/bb.w,(h-2*pad)/bb.h);
+}
+function unlockMinZoomForFit(cy,pad){
+  cy.resize();
+  const fitZ=fitZoomNeeded(cy,pad);
+  if(!(fitZ>0)){ cy.minZoom(VIEW_MIN_ZOOM_FLOOR); return; }
+  cy.minZoom(Math.max(VIEW_MIN_ZOOM_FLOOR, Math.min(VIEW_MIN_ZOOM_CAP, fitZ*0.2)));
+}
+function zoomAboutCenter(cy,factor){
+  if(!cy||cy.destroyed()) return;
+  const w=cy.width(),h=cy.height();
+  cy.zoom({level:cy.zoom()*factor,renderedPosition:{x:w/2,y:h/2}});
+}
+function fitGraph(cy,pad){
+  if(!cy||cy.destroyed()) return;
+  unlockMinZoomForFit(cy,pad);
+  cy.fit(pad);
+  if(cy.zoom()>VIEW_MAX_FIT_ZOOM){
+    cy.zoom({level:VIEW_MAX_FIT_ZOOM,renderedPosition:{x:cy.width()/2,y:cy.height()/2}});
+  }
+  cy.center();
+}
+function slugFilename(s){
+  return String(s||'model').replace(/[^\w.-]+/g,'_').replace(/^_|_$/g,'').slice(0,80)||'model';
+}
+function saveBlobFile(blob,filename){
+  if(!blob) return;
+  const obj=URL.createObjectURL(blob);
+  const a=document.createElement('a');
+  a.href=obj; a.download=filename; a.rel='noopener';
+  document.body.appendChild(a); a.click(); a.remove();
+  URL.revokeObjectURL(obj);
+}
+function downloadCanvasPng(cy,name){
+  if(!cy||cy.destroyed()||!cy.elements().length) return;
+  const bg=getComputedStyle(document.body).getPropertyValue('--bg').trim()||'#ffffff';
+  const out=cy.png({output:'blob-promise',bg,full:false,scale:2,maxWidth:8192,maxHeight:8192});
+  const done=blob=>saveBlobFile(blob,slugFilename(name)+'.png');
+  if(out&&typeof out.then==='function') out.then(done); else done(out);
+}
+
+function downloadUpstreamFile(url,filename){
+  return fetch(url).then(res=>{
+    if(!res.ok) throw new Error('HTTP '+res.status);
+    return res.blob();
+  }).then(blob=>{
+    const obj=URL.createObjectURL(blob);
+    const a=document.createElement('a');
+    a.href=obj; a.download=filename; a.rel='noopener';
+    document.body.appendChild(a); a.click(); a.remove();
+    URL.revokeObjectURL(obj);
+  });
+}
+
+/* Progress is measured in DECODED bytes, which is what the stream yields, so
+   the manifest's uncompressed blob size is the right denominator even though
+   the transfer itself is gzipped. */
+async function fetchModelJson(urls,expectedBytes,onProgress){
+  let lastErr=null;
+  for(const url of urls){
+    try{
+      const res=await fetch(url,{headers:{'Accept':'application/json'}});
+      if(!res.ok) throw new Error(`HTTP ${res.status} ${res.statusText}`);
+      if(!res.body||typeof res.body.getReader!=='function'){
+        onProgress&&onProgress(expectedBytes,expectedBytes);
+        return await res.json();
+      }
+      const reader=res.body.getReader(), chunks=[];
+      let received=0;
+      for(;;){
+        const {done,value}=await reader.read();
+        if(done) break;
+        chunks.push(value); received+=value.length;
+        onProgress&&onProgress(received,expectedBytes);
+      }
+      const buf=new Uint8Array(received);
+      let at=0;
+      for(const c of chunks){buf.set(c,at);at+=c.length;}
+      return JSON.parse(new TextDecoder('utf-8').decode(buf));
+    }catch(e){ lastErr=e; }
+  }
+  throw new Error((lastErr&&lastErr.message)||'all sources failed');
+}
+
+function LoadJsonButton({onFile,label}){
+  return h('label',{className:'loadjson',title:'Open a local model.json file',
+      style:{margin:0}},
+    label||'load from JSON',
+    h('input',{type:'file',accept:'.json,application/json',style:{display:'none'},
+      onChange:e=>{
+        const f=e.target.files&&e.target.files[0];
+        e.target.value='';
+        if(f&&onFile) onFile(f);
+      }})
+  );
+}
+
+const TOOLBAR_ICONS={
+  zoomOut:[['circle',{cx:11,cy:11,r:7}],['line',{x1:21,y1:21,x2:16.65,y2:16.65}],['line',{x1:8,y1:11,x2:14,y2:11}]],
+  zoomIn:[['circle',{cx:11,cy:11,r:7}],['line',{x1:21,y1:21,x2:16.65,y2:16.65}],['line',{x1:11,y1:8,x2:11,y2:14}],['line',{x1:8,y1:11,x2:14,y2:11}]],
+  fontDown:[['path',{d:'M5 20h14'}],['path',{d:'M12 20V8'}],['path',{d:'M8 12l4 4 4-4'}]],
+  fontUp:[['path',{d:'M5 4h14'}],['path',{d:'M12 4v12'}],['path',{d:'M8 12l4-4 4 4'}]],
+  fit:[['path',{d:'M15 3h6v6'}],['path',{d:'M9 21H3v-6'}],['path',{d:'M21 3l-7 7'}],['path',{d:'M3 21l7-7'}]],
+  reset:[['path',{d:'M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8'}],['path',{d:'M3 3v5h5'}]],
+  png:[['rect',{x:3,y:3,width:18,height:18,rx:2}],['circle',{cx:8.5,cy:8.5,r:1.5}],['polyline',{points:'21 15 16 10 5 21'}]]
+};
+function ToolbarIcon({name,size=13}){
+  const parts=TOOLBAR_ICONS[name]||[];
+  return h('svg',{viewBox:'0 0 24 24',width:size,height:size,fill:'none',
+      stroke:'currentColor',strokeWidth:2,strokeLinecap:'round',strokeLinejoin:'round','aria-hidden':'true'},
+    parts.map((p,i)=>h(p[0],{key:i,...p[1]})));
+}
+
+function ThemeControls({theme,onTheme,palette,onPalette}){
+  const [open,setOpen]=useState(false);
+  const boxRef=useRef(null);
+  useEffect(()=>{
+    if(!open) return;
+    const away=e=>{if(boxRef.current&&!boxRef.current.contains(e.target)) setOpen(false);};
+    const esc=e=>{if(e.key==='Escape') setOpen(false);};
+    document.addEventListener('mousedown',away);
+    document.addEventListener('keydown',esc);
+    return ()=>{document.removeEventListener('mousedown',away);document.removeEventListener('keydown',esc);};
+  },[open]);
+  return h('div',{'data-tour':'theme',style:{display:'flex',alignItems:'center',gap:6}},
+    h('button',{className:'iconbtn',title:theme==='dark'?'Switch to light':'Switch to dark',
+      'aria-label':'Toggle colour theme',
+      onClick:()=>{const t=theme==='dark'?'light':'dark';gcEvent('theme-'+t,'Theme '+t);onTheme(t);}},theme==='dark'?'☀':'☾'),
+    h('div',{ref:boxRef,style:{position:'relative'}},
+      h('button',{className:'iconbtn',title:'Colour palette','aria-expanded':open,
+        onClick:()=>setOpen(o=>!o)},'◐'),
+      open&&h('div',{className:'menu',role:'menu'},
+        PALETTES.map(p=>h('button',{key:p.id,role:'menuitem',
+          className:p.id===palette?'on':'',
+          onClick:()=>{gcEvent('palette-'+p.id,'Palette '+p.label);onPalette(p.id);setOpen(false);}},
+          h('span',{className:'swatch'},
+            ['green','violet','amber','teal'].map(hue=>
+              h('i',{key:hue,style:{background:'var(--g-'+hue+'-line)'}}))),
+          p.label,
+          p.id===palette?h('span',{style:{marginLeft:'auto'}},'✓'):null
+        ))
+      )
+    )
+  );
+}
+
+function GraphViewToggles({showDomains,onShowDomains,animate,onAnimate}){
+  return h(React.Fragment,null,
+    h('label',{className:'tbtn',title:'Show domain grouping boxes',
+        style:{gap:5,cursor:'pointer',fontWeight:650,color:'var(--muted)'}},
+      h('input',{type:'checkbox',checked:showDomains,
+        onChange:e=>onShowDomains(e.target.checked),
+        style:{cursor:'pointer',margin:0}}),
+      'Domains'),
+    h('label',{className:'tbtn',title:'Spiral the graph in when a view loads',
+        style:{gap:5,cursor:'pointer',fontWeight:650,color:'var(--muted)'}},
+      h('input',{type:'checkbox',checked:animate,
+        onChange:e=>onAnimate(e.target.checked),
+        style:{cursor:'pointer',margin:0}}),
+      'Animate')
+  );
+}
+
+/* The whole chrome, on one line: brand, then the loaded model and its counts,
+   then the searchable industry picker and every control. `actions` carries the
+   graph buttons so this stays presentational and App keeps the cytoscape refs. */
+function TopBar({manifest,sel,onSelect,onJump,graphData,loadStatus,localModel,onLoadJson,
+  showDomains,onShowDomains,animate,onAnimate,actions}){
+  const gallery=!!manifest;
+  const industry=gallery&&sel.industry?findIndustry(manifest,sel.industry):null;
+  const versions=industry?(industry.versions||[]).map(v=>v.version):[];
+  const entry=industry?findEntry(industry,sel.version,sel.flavour):null;
+  const isMac=/Mac|iPhone|iPad/.test(navigator.platform||navigator.userAgent||'');
+  const jumpHint='Search all '+((manifest&&manifest.industries||[]).length)+
+    ' industries ('+(isMac?'⌘':'Ctrl')+'K)';
+
+  /* In the gallery the version and flavour are right there as controls, so
+     repeating the model's own "v2_mvm" suffix here would just be noise. The
+     App has no such controls, so it keeps the full string. */
+  const modelLabel=!graphData?null
+    :localModel?(graphData.sourceLabel||graphData.modelName)
+    :(gallery?graphData.modelName
+      :(graphData.modelVersion?`${graphData.modelName} ${graphData.modelVersion}`:graphData.modelName));
+
+  const modelDirUrl=localModel?'':modelDirLink(gallery?manifest.source:null,entry);
+  const repoUrl=gallery?repoHomeLink():'';
+  const canDownload=gallery&&!!industry&&!!entry&&!localModel;
+  const xlsxFile=canDownload?`${sel.industry}_model_${entry.version}_${entry.flavour}.xlsx`:'';
+  const xlsxUrl=canDownload?modelDocsXlsxUrl(sel.industry,entry.version,entry.flavour):'';
+
+  return h('div',{className:'topbar'},
+    h('div',{className:'topbar-start'},
+      h(DatabricksLogo),
+      h(repoUrl?'a':'div',{className:'brandmark',
+          ...(repoUrl?{href:repoUrl,target:'_blank',rel:'noopener noreferrer',
+            title:'Open the Lakehouse Industry Model repository on GitHub',
+            onClick:()=>gcEvent('open-repo-home','Open repository home')}:{})},
+        h('span',{className:'brandmark-title'},gallery?'Lakehouse Industry Model':'Model Viewer'),
+        repoUrl&&h('span',{className:'extarrow','aria-hidden':'true'},'↗')
+      )
+    ),
+
+    // Loaded model, then its counts. Both live in the one cell that is
+    // allowed to shrink, so the controls to the right never wrap.
+    h('div',{className:'topbar-mid'},
+      // The name IS the link to the model, so the App (no manifest, no URL to
+      // point at) renders the same element as a plain span.
+      modelLabel&&h(React.Fragment,null,
+        h('span',{className:'vrule'}),
+        h(modelDirUrl?'a':'span',{className:'modelname','data-tour':'repo',
+            title:modelDirUrl
+              ?`${modelLabel} on GitHub — readme, docs, metrics and diagram`
+              :modelLabel,
+            ...(modelDirUrl?{href:modelDirUrl,target:'_blank',
+              rel:'noopener noreferrer',
+              onClick:()=>gcEvent('open-repo'+(sel&&sel.industry?'/'+sel.industry:''),`Open repo ${modelLabel}`)}:{})},
+          h('span',{className:'lbl'},modelLabel),
+          modelDirUrl&&h('span',{className:'extarrow','aria-hidden':'true'},'↗')
+        ),
+        h('span',{className:'vrule'})
+      ),
+      graphData&&h('div',{className:'statset'},
+        h('span',{className:'stat'},
+          h('b',{style:{color:'var(--brand)'}},fmtCount(Object.keys(graphData.domainColors||{}).length)),
+          h('span',null,'Domains')),
+        h('span',{className:'stat'},
+          h('b',{style:{color:'var(--g-amber-line)'}},
+            fmtCount(graphData.nodes.filter(n=>n.classes==='table-node').length)),
+          h('span',null,'Products')),
+        h('span',{className:'stat'},
+          h('b',{style:{color:'var(--g-violet-line)'}},fmtCount(graphData.totalAttrs||0)),
+          h('span',null,'Attributes')),
+        h('span',{className:'stat'},
+          h('b',{style:{color:'var(--danger)'}},fmtCount(graphData.edges.length)),
+          h('span',null,'FKs')),
+        entry&&!localModel&&h('span',{className:'stat'},h('span',null,fmtBytes(entry.bytes)))
+      ),
+
+      loadStatus&&h('span',{style:{color:'var(--brand)',fontSize:10,whiteSpace:'nowrap'}},loadStatus)
+    ),
+
+    // Searchable industry menu, then the rest of the controls.
+    h('div',{className:'topbar-end'},
+      gallery&&h('button',{className:'btn','data-tour':'download',disabled:!canDownload,
+          title:localModel?'Download is not available for uploaded JSON models'
+            :!industry?'Choose an industry to download its Excel workbook'
+            :`Download ${industry.display} ${entry.version.toUpperCase()} ${entry.flavour.toUpperCase()} Excel workbook`,
+          onClick:()=>{
+            if(!canDownload) return;
+            gcEvent('download/'+sel.industry+'/'+entry.flavour,`Download ${industry.display} ${entry.flavour.toUpperCase()}`);
+            downloadUpstreamFile(xlsxUrl,xlsxFile)
+              .catch(()=>window.open(xlsxUrl,'_blank','noopener'));
+          }},
+        'Download'),
+      gallery&&h('button',{className:'indpick','data-tour':'industry',onClick:onJump,title:jumpHint,
+          'aria-haspopup':'dialog'},
+        h('span',{style:{color:'var(--muted)',flexShrink:0}},'⌕'),
+        h('span',{className:'indpick-name'},industry?industry.display:'Choose industry'),
+        industry&&h('span',{className:'indpick-sec'},industry.section),
+        h('span',{className:'indpick-caret'},'▾')
+      ),
+      gallery&&onLoadJson&&h('div',{className:'loador','data-tour':'loadjson'},
+        h('span',{className:'loador-sep'},'OR'),
+        h(LoadJsonButton,{onFile:onLoadJson})
+      ),
+      !gallery&&onLoadJson&&h(LoadJsonButton,{onFile:onLoadJson}),
+      gallery&&h('div',{className:'seg','data-tour':'flavour',role:'group','aria-label':'Model flavour'},
+        FLAVOURS.map(f=>h('button',{key:f.id,title:f.title,
+          className:sel.flavour===f.id?'on':'',
+          onClick:()=>{gcEvent('flavour-'+f.id,'Flavour '+f.label);onSelect({flavour:f.id});}},f.label))
+      ),
+      gallery&&versions.length>1&&h('select',{value:sel.version||(industry?industry.latest:''),
+        title:'Model version','aria-label':'Model version',
+        onChange:e=>onSelect({version:e.target.value})},
+        versions.map(v=>h('option',{key:v,value:v},v.toUpperCase()))
+      ),
+      graphData&&h(GraphViewToggles,{showDomains,onShowDomains,animate,onAnimate}),
+      actions
+    )
+  );
+}
+
+/* Inlined rather than fetched: the gallery is one self-contained file on Pages,
+   so an <img> would be the only network request in the chrome and the only thing
+   that can 404. currentColor comes from --logo-ink, which every palette already
+   defines light and dark. */
+function DatabricksLogo(){
+  return h('span',{className:'dbxlogo',title:'Databricks','aria-label':'Databricks'},
+    h('svg',{viewBox:'0 0 24 24',width:15,height:15,fill:'currentColor',
+        role:'img','aria-hidden':'true',focusable:'false'},
+      h('path',{d:'M.95 14.184L12 20.403l9.919-5.55v2.21L12 22.662l-10.484-5.96-.565.308v.77L12 24l11.05-6.218v-4.317l-.515-.309L12 19.118l-9.867-5.653v-2.21L12 16.805l11.05-6.218V6.32l-.515-.308L12 11.974 2.647 6.681 12 1.388l7.76 4.368.668-.411v-.566L12 0 .95 6.27v.72L12 13.207l9.919-5.55v2.26L12 15.52 1.516 9.56l-.565.308Z'})
+    )
+  );
+}
+
+function CommandPalette({manifest,onPick,onClose}){
+  const [q,setQ]=useState('');
+  const [cursor,setCursor]=useState(0);
+  const inputRef=useRef(null);
+  useEffect(()=>{inputRef.current&&inputRef.current.focus();},[]);
+
+  const hits=useMemo(()=>{
+    const needle=q.trim().toLowerCase();
+    const all=sortIndustries(manifest.industries);
+    if(!needle) return all.slice(0,60);
+    return all.filter(i=>
+      i.display.toLowerCase().includes(needle)||
+      i.slug.includes(needle)||
+      i.section.toLowerCase().includes(needle)).slice(0,60);
+  },[q,manifest]);
+  useEffect(()=>{setCursor(0);},[q]);
+
+  const onKey=e=>{
+    if(e.key==='Escape'){onClose();return;}
+    if(e.key==='ArrowDown'){e.preventDefault();setCursor(c=>Math.min(hits.length-1,c+1));return;}
+    if(e.key==='ArrowUp'){e.preventDefault();setCursor(c=>Math.max(0,c-1));return;}
+    if(e.key==='Enter'&&hits[cursor]){e.preventDefault();onPick(hits[cursor].slug);}
+  };
+
+  return h('div',{className:'scrim',onMouseDown:e=>{if(e.target===e.currentTarget)onClose();}},
+    h('div',{className:'palette',role:'dialog','aria-label':'Jump to industry'},
+      h('div',{className:'palette-head'},
+        h('input',{ref:inputRef,type:'text',value:q,onChange:e=>setQ(e.target.value),
+          onKeyDown:onKey,placeholder:'Jump to an industry…','aria-label':'Industry name'}),
+        h('div',{style:{marginTop:7,fontSize:11,color:'var(--faint)'}},
+          hits.length+' of '+(manifest.industries||[]).length+' industries · ↑↓ to move · Enter to open · Esc to close')
+      ),
+      h('div',{className:'palette-list'},
+        hits.length===0
+          ? h('div',{style:{padding:'18px 12px',color:'var(--muted)',fontSize:13}},'No industry matches that.')
+          : hits.map((i,n)=>h('button',{key:i.slug,
+              className:'palette-row'+(n===cursor?' cursor':''),
+              onMouseEnter:()=>setCursor(n),
+              onClick:()=>onPick(i.slug)},
+              h('span',{style:{width:8,height:8,borderRadius:2,flexShrink:0,
+                background:'var('+DOMAIN_SLOTS[n%DOMAIN_SLOTS.length]+')'}}),
+              h('span',null,i.display),
+              h('small',null,i.section)
+            ))
+      )
+    )
+  );
+}
+
+const TOUR_LS_KEY='dbx-viewer-tour-v1';
+const TOUR_STEPS=[
+  {target:'domains',place:'right',title:'Business domains',
+    body:'The model is grouped into business domains, colour-coded here. Click a domain name to filter the graph down to just that domain, or the + to drill into its tables.'},
+  {target:'graph-node',place:'bottom',title:'Explore the graph',
+    body:'Every circle is a data product (a table). Click one to see its columns and keys in the panel on the right. Double-click to drill into just that table and its foreign-key neighbours.'},
+  {target:'download',place:'bottom',title:'Download the model',
+    body:'Export the whole model as an Excel workbook — every table, column, data type and key — ready to share or hand to your data team.'},
+  {target:'repo',place:'bottom',title:'Open the model & install it',
+    body:'This name links to the model on GitHub: schemas, docs, metric views and the ER diagram. The repo also ships an installer notebook to deploy the model straight into Unity Catalog.'},
+  {target:'industry',place:'bottom',title:'Switch industry',
+    body:'Jump to any of the 40 industry models from here — or press ⌘K / Ctrl-K to search them fast.'},
+  {target:'flavour',place:'bottom',title:'ECM vs MVM',
+    body:'ECM is the full enterprise model; MVM is the leaner, production-ready subset. Toggle to compare the two.'},
+  {target:'loadjson',place:'bottom',title:'Bring your own model',
+    body:'Have your own model.json? Load it and explore it in this same viewer — nothing leaves your browser.'},
+  {target:'theme',place:'bottom',title:'Theme & colours',
+    body:'Switch between light and dark, and pick a colour palette that works for your screen or projector.'}
+];
+
+function Tour({onClose,getNodeRect}){
+  const [index,setIndex]=useState(0);
+  const [hole,setHole]=useState(null);
+  const [pos,setPos]=useState(null);
+  const [tick,setTick]=useState(0);
+  const dirRef=useRef(1);
+  const popRef=useRef(null);
+  const PAD=6, GAP=14, PW=304;
+
+  const rectFor=useCallback(step=>{
+    if(step.target==='graph-node'){
+      const r=getNodeRect&&getNodeRect();
+      if(r&&r.width>0) return r;
+      const el=document.querySelector('[data-tour="graph"]');
+      if(el){
+        const b=el.getBoundingClientRect();
+        const w=Math.min(340,b.width*0.5),hh=Math.min(220,b.height*0.5);
+        return {left:b.left+(b.width-w)/2,top:b.top+(b.height-hh)/2,width:w,height:hh};
+      }
+      return null;
+    }
+    const el=document.querySelector('[data-tour="'+step.target+'"]');
+    if(!el) return null;
+    const b=el.getBoundingClientRect();
+    if(b.width===0&&b.height===0) return null;
+    return {left:b.left,top:b.top,width:b.width,height:b.height};
+  },[getNodeRect]);
+
+  const go=useCallback(d=>{
+    dirRef.current=d;
+    setIndex(i=>{
+      const ni=i+d;
+      if(ni<0) return i;
+      if(ni>=TOUR_STEPS.length){ onClose(true); return i; }
+      return ni;
+    });
+  },[onClose]);
+
+  useLayoutEffect(()=>{
+    const step=TOUR_STEPS[index];
+    if(!step) return;
+    const r=rectFor(step);
+    if(!r){
+      const ni=index+dirRef.current;
+      if(ni<0||ni>=TOUR_STEPS.length){ onClose(true); return; }
+      setIndex(ni);
+      return;
+    }
+    const h0={left:r.left-PAD,top:r.top-PAD,width:r.width+2*PAD,height:r.height+2*PAD};
+    setHole(h0);
+    const vw=window.innerWidth,vh=window.innerHeight;
+    const ph=popRef.current?popRef.current.offsetHeight:160;
+    let place=step.place||'bottom',left,top;
+    if(place==='right'){
+      left=h0.left+h0.width+GAP; top=h0.top;
+      if(left+PW>vw-8){ place='bottom'; }
+    }
+    if(place==='bottom'||place==='top'){
+      left=h0.left+h0.width/2-PW/2;
+      if(place==='bottom'){
+        top=h0.top+h0.height+GAP;
+        if(top+ph>vh-8&&h0.top-GAP-ph>8){ place='top'; top=h0.top-GAP-ph; }
+      }else{
+        top=h0.top-GAP-ph;
+        if(top<8){ place='bottom'; top=h0.top+h0.height+GAP; }
+      }
+    }
+    left=Math.max(8,Math.min(left,vw-PW-8));
+    top=Math.max(8,Math.min(top,vh-ph-8));
+    setPos({left,top});
+  },[index,tick,rectFor,onClose]);
+
+  useEffect(()=>{
+    const bump=()=>setTick(t=>t+1);
+    window.addEventListener('resize',bump);
+    window.addEventListener('scroll',bump,true);
+    const key=e=>{
+      if(e.key==='Escape'){ e.preventDefault(); onClose(false); }
+      else if(e.key==='ArrowRight'||e.key==='Enter'){ e.preventDefault(); go(1); }
+      else if(e.key==='ArrowLeft'){ e.preventDefault(); go(-1); }
+    };
+    window.addEventListener('keydown',key);
+    return ()=>{
+      window.removeEventListener('resize',bump);
+      window.removeEventListener('scroll',bump,true);
+      window.removeEventListener('keydown',key);
+    };
+  },[go,onClose]);
+
+  const step=TOUR_STEPS[index];
+  if(!step||!hole) return null;
+  const last=index===TOUR_STEPS.length-1;
+  return h(React.Fragment,null,
+    h('div',{className:'tour-catch',style:{position:'fixed',inset:0,zIndex:5999},
+      onClick:()=>onClose(false)}),
+    h('div',{className:'tour-hole',style:{left:hole.left,top:hole.top,width:hole.width,height:hole.height}}),
+    h('div',{className:'tour-pop',ref:popRef,
+        style:pos?{left:pos.left,top:pos.top}:{left:-9999,top:-9999},
+        onClick:e=>e.stopPropagation()},
+      h('h4',null,step.title),
+      h('p',null,step.body),
+      h('div',{className:'tour-row'},
+        h('span',{className:'tour-step'},(index+1)+' / '+TOUR_STEPS.length),
+        h('button',{className:'tour-skip',onClick:()=>onClose(false)},'Skip'),
+        index>0&&h('button',{className:'btn',onClick:()=>go(-1)},'Back'),
+        h('button',{className:'btn btn-accent',onClick:()=>go(1)},last?'Done':'Next')
+      )
+    )
+  );
+}
+
+function App(){
+  // Graph state
+  const [graphData,setGraphData]=useState(null);
+  const [graphIndexes,setGraphIndexes]=useState(null);
+  const cyRef=useRef(null);
+  const containerRef=useRef(null);
+  // Fingerprint of the last drawn view. A re-render that carries the same model
+  // and the same filter is a box drag or resize, not a new view, so it gets the
+  // plain fit and no camera move.
+  const lastFitKeyRef=useRef({graph:null,key:''});
+  const introRef=useRef(null);
+  const introSeenRef=useRef(false);
+  const viewerTookOverRef=useRef(false);
+
+  // UI state
+  const [showDomains,setShowDomains]=useState(true);
+  const [animate,setAnimate]=useState(currentAnimate);
+  const [sizeScale,setSizeScale]=useState(1.0);
+  const [filterState,setFilterState]=useState({type:null,value:null});
+  const [navHistory,setNavHistory]=useState([]);
+  const [domainSizes,setDomainSizes]=useState({});
+  const [selectedNode,setSelectedNode]=useState(null);
+  const [selectedEdge,setSelectedEdge]=useState(null);
+  const [treeClick,setTreeClick]=useState(null);
+  const [expandedDomains,setExpandedDomains]=useState(new Set());
+  const [expandedTables,setExpandedTables]=useState(new Set());
+  const [searchTerm,setSearchTerm]=useState('');
+  const [isLoading,setIsLoading]=useState(false);
+  const [loadError,setLoadError]=useState(null);
+  const [loadStatus,setLoadStatus]=useState('');
+  const [theme,setTheme]=useState(currentTheme);
+  const [palette,setPalette]=useState(currentPalette);
+  // Gallery state. `manifest===null` means "not probed yet", `false` means
+  // "absent", i.e. running as the Databricks App rather than the Pages gallery.
+  const [manifest,setManifest]=useState(null);
+  const [sel,setSel]=useState({industry:null,version:null,flavour:DEFAULT_SEL.flavour});
+  const [progress,setProgress]=useState(null);
+  const [cmdOpen,setCmdOpen]=useState(false);
+  const [localModel,setLocalModel]=useState(false);
+  const modelCache=useRef(new Map());
+  const loadTokenRef=useRef(0);
+
+  // Databricks browser state
+  // Double-click detection
+  const lastTapRef=useRef({});
+
+  // Process model data
+  const processModel=useCallback((rawModel,label)=>{
+    if(!rawModel){setLoadError('No model data');return;}
+    let model=rawModel;
+    if(model.model&&model.model_requirements) model=model.model;
+    if(!model.domains||!model.domains.length){
+      if(model.data_domains&&model.data_domains.length) model.domains=model.data_domains;
+    }
+    if(!model.domains||!model.domains.length){
+      setLoadError('No domains found in model JSON. Expected: { domains: [...] }');
+      setIsLoading(false);
+      return;
+    }
+    try{
+      const gd=extractGraph(model);
+      const idx=buildIndexes(gd);
+      setGraphData({...gd,sourceLabel:label});
+      setGraphIndexes(idx);
+      setFilterState({type:null,value:null});
+      setNavHistory([]);
+      setLoadError(null);
+      setSelectedNode(null);
+      setSelectedEdge(null);
+      setTreeClick(null);
+    }catch(e){
+      setLoadError('Error processing model: '+e.message);
+    }
+    setIsLoading(false);
+  },[]);
+
+  // Auto-load a server-bundled model on first mount (if the app ships one at
+  // /model.json). Silently no-ops when absent or when the route returns HTML
+  // (old servers with only a SPA catch-all), so the empty state still shows.
+  /* Auto-load the App's bundled model. Runs only once the manifest probe has
+     said "no manifest", because the gallery has no bundled model and the request
+     would just be a 404 in every visitor's console. The server advertises what
+     it has on /api/bundled-models, so that is asked first rather than probing
+     /model.json and treating its 404 as the answer. */
+  const [tourOpen,setTourOpen]=useState(false);
+  const tourAutoRef=useRef(false);
+  const getNodeRect=useCallback(()=>{
+    const cy=cyRef.current; if(!cy||cy.destroyed()) return null;
+    const nodes=cy.nodes().filter(n=>n.isChildless());
+    const n=nodes.length?nodes[0]:null;
+    if(!n) return null;
+    const bb=n.renderedBoundingBox();
+    const host=containerRef.current; if(!host) return null;
+    const r=host.getBoundingClientRect();
+    return {left:r.left+bb.x1,top:r.top+bb.y1,width:bb.x2-bb.x1,height:bb.y2-bb.y1};
+  },[]);
+  const closeTour=useCallback(()=>{ gcEvent('tour-close','Tour closed'); setTourOpen(false); store.set(TOUR_LS_KEY,'1'); },[]);
+  useEffect(()=>{
+    if(tourAutoRef.current) return;
+    if(manifest&&graphData&&!store.get(TOUR_LS_KEY,'')){
+      tourAutoRef.current=true;
+      const t=setTimeout(()=>{gcEvent('tour-open-auto','Tour opened (first visit)');setTourOpen(true);},1000);
+      return ()=>clearTimeout(t);
+    }
+  },[manifest,graphData]);
+
+  const autoLoadedRef=useRef(false);
+  useEffect(()=>{
+    if(manifest!==false||autoLoadedRef.current)return;
+    autoLoadedRef.current=true;
+    (async()=>{
+      try{
+        // Ask the index first. A plain static host has no such endpoint, so fall
+        // back to probing ./model.json, which is how that deployment works.
+        let target={path:'/model.json',label:'bundled/model.json'};
+        const listed=await fetch('./api/bundled-models',{headers:{'Accept':'application/json'}});
+        if(listed.ok&&(listed.headers.get('content-type')||'').indexOf('json')>=0){
+          const {models}=await listed.json();
+          if(!Array.isArray(models)||!models.length)return;   // server says it has none
+          target=models[0];
+        }
+        setIsLoading(true);setLoadError(null);
+        setLoadStatus(`Loading ${target.label||'bundled model'}…`);
+        const r=await fetch('.'+target.path,{headers:{'Accept':'application/json'}});
+        if(!r.ok)throw new Error(`HTTP ${r.status}`);
+        if((r.headers.get('content-type')||'').indexOf('json')<0)throw new Error('not json');
+        const data=await r.json();
+        setTimeout(()=>{
+          try{processModel(data,target.label||'bundled/model.json');setLoadStatus('✓ '+(target.label||'bundled model'));}
+          catch(err){setLoadError('Processing error: '+err.message);setIsLoading(false);setLoadStatus('✗ Error');}
+        },50);
+      }catch(err){
+        setIsLoading(false);setLoadStatus('');
+        /* No bundled model is a normal state: the empty state explains it. */
+      }
+    })();
+  },[manifest,processModel]);
+
+  /* ── Gallery: context detection ───────────────────────────
+     manifest.json is emitted next to this page only by the Pages build, so its
+     presence is what distinguishes the gallery from the Databricks App. The App
+     serves its own bundled model.json and never sees the industry bar. */
+  useEffect(()=>{
+    let live=true;
+    (async()=>{
+      try{
+        const r=await fetch('./manifest.json',{headers:{'Accept':'application/json'}});
+        if(!r.ok) throw new Error('no manifest');
+        const ct=r.headers.get('content-type')||'';
+        if(ct.indexOf('json')<0) throw new Error('not json');
+        const m=await r.json();
+        if(!m||!Array.isArray(m.industries)||!m.industries.length) throw new Error('empty manifest');
+        m.industries=sortIndustries(m.industries);
+        if(live) setManifest(m);
+      }catch(_){ if(live) setManifest(false); }
+    })();
+    return ()=>{live=false;};
+  },[]);
+
+  // ── Gallery: load one model ─────────────────────────────
+  const loadEntry = useCallback(async (m,slug,version,flavour)=>{
+    const industry=findIndustry(m,slug);
+    const entry=findEntry(industry,version,flavour);
+    if(!entry){ setLoadError(`No ${(flavour||'').toUpperCase()} model for ${slug} ${version||''}`); return; }
+    const label=`${industry.display} ${entry.version.toUpperCase()} ${entry.flavour.toUpperCase()}`;
+    const token=++loadTokenRef.current;
+
+    const cached=modelCache.current.get(entry.path);
+    if(cached){ setLoadError(null); setLoadStatus('✓ '+label); setLocalModel(false); processModel(cached,label); gcModelView(slug,entry.version,entry.flavour,industry&&industry.display); return; }
+
+    setIsLoading(true); setLoadError(null);
+    setProgress({received:0,total:entry.bytes,label});
+    setLoadStatus(`Loading ${label} · ${fmtBytes(entry.bytes)}`);
+    try{
+      const data=await fetchModelJson(
+        modelUrls(entry.path,entry.bytes),
+        entry.bytes,
+        (received,total)=>{ if(token===loadTokenRef.current) setProgress({received,total,label}); }
+      );
+      if(token!==loadTokenRef.current) return;   // a newer selection superseded this one
+      modelCache.current.set(entry.path,data);
+      setProgress(null);
+      setLoadStatus('✓ '+label);
+      setLocalModel(false);
+      processModel(data,label);
+      gcModelView(slug,entry.version,entry.flavour,industry&&industry.display);
+    }catch(e){
+      if(token!==loadTokenRef.current) return;
+      setProgress(null); setIsLoading(false);
+      setLoadStatus('');
+      setLoadError(`Could not load ${label} (${fmtBytes(entry.bytes)}): ${e.message}`);
+    }
+  },[processModel]);
+
+  const handleLoadJsonFile=useCallback((file)=>{
+    if(!file) return;
+    gcEvent('load-json','Load local model.json');
+    loadTokenRef.current++;
+    setLocalModel(true);
+    setSel({industry:null,version:null,flavour:'ecm'});
+    history.replaceState({},'',location.pathname);
+    try{ localStorage.removeItem(SEL_LS_KEY); }catch(_){}
+    setIsLoading(true); setLoadError(null); setProgress(null);
+    setLoadStatus('Reading file…');
+    const reader=new FileReader();
+    reader.onload=()=>{
+      try{
+        const data=JSON.parse(String(reader.result||''));
+        setProgress(null);
+        const label=file.name.replace(/\.json$/i,'')||file.name;
+        processModel(data,label);
+        setLoadStatus('');
+      }catch(e){
+        setIsLoading(false); setProgress(null); setLoadStatus('');
+        setLoadError('Could not parse '+file.name+': '+e.message);
+      }
+    };
+    reader.onerror=()=>{
+      setIsLoading(false); setLoadStatus('');
+      setLoadError('Could not read '+file.name);
+    };
+    reader.readAsText(file);
+  },[processModel]);
+
+  /* ── Gallery: URL is the source of truth ──────────────────
+     Every selection is a history entry, so Back returns to the previous model
+     and a copied link reopens exactly what the sender was looking at. */
+  const readUrl=useCallback(()=>{
+    const p=new URLSearchParams(location.search);
+    return {industry:p.get('industry'),version:p.get('version'),
+            flavour:p.get('flavour')==='mvm'?'mvm':(p.get('flavour')==='ecm'?'ecm':null)};
+  },[]);
+
+  const applySel=useCallback((next,push=true)=>{
+    setSel(prev=>{
+      const merged={...prev,...next};
+      if(next.industry&&next.industry!==prev.industry&&!next.version) merged.version=null;
+      if(push){
+        const p=new URLSearchParams();
+        if(merged.industry) p.set('industry',merged.industry);
+        if(merged.version) p.set('version',merged.version);
+        if(merged.flavour) p.set('flavour',merged.flavour);
+        const q=p.toString();
+        history.pushState({},'',q?('?'+q):location.pathname);
+      }
+      return merged;
+    });
+  },[]);
+
+  useEffect(()=>{
+    const onPop=()=>{
+      const u=readUrl();
+      setSel(prev=>({industry:u.industry,version:u.version,flavour:u.flavour||prev.flavour}));
+    };
+    window.addEventListener('popstate',onPop);
+    return ()=>window.removeEventListener('popstate',onPop);
+  },[readUrl]);
+
+  /* Seed the selection once the manifest is known: an explicit link wins, then
+     whatever this browser was last looking at, then the default. Written with
+     replaceState rather than pushState so the first Back leaves the site
+     instead of returning to a blank selection the visitor never chose. */
+  const seededRef=useRef(false);
+  useEffect(()=>{
+    if(!manifest||seededRef.current) return;
+    seededRef.current=true;
+    const u=readUrl();
+    const pick=(cand)=>cand&&findIndustry(manifest,cand.industry)?cand:null;
+    const chosen=pick(u.industry?u:null)
+      ||pick(readStoredSel())
+      ||pick(DEFAULT_SEL)
+      ||{industry:(manifest.industries[0]||{}).slug,version:null,flavour:'ecm'};
+    const next={industry:chosen.industry,version:chosen.version||null,
+                flavour:chosen.flavour||DEFAULT_SEL.flavour};
+    setSel(next);
+    const p=new URLSearchParams();
+    p.set('industry',next.industry);
+    if(next.version) p.set('version',next.version);
+    if(next.flavour) p.set('flavour',next.flavour);
+    history.replaceState({},'','?'+p.toString());
+  },[manifest,readUrl]);
+
+  // Selection changed -> fetch, and remember it for the next visit.
+  useEffect(()=>{
+    if(!manifest||!sel.industry) return;
+    writeStoredSel({industry:sel.industry,version:sel.version,flavour:sel.flavour});
+    loadEntry(manifest,sel.industry,sel.version,sel.flavour);
+  },[manifest,sel.industry,sel.version,sel.flavour,loadEntry]);
+
+  // Cmd/Ctrl-K opens the jump-to-industry palette.
+  useEffect(()=>{
+    if(!manifest) return;
+    const onKey=e=>{
+      if((e.metaKey||e.ctrlKey)&&(e.key==='k'||e.key==='K')){ e.preventDefault(); setCmdOpen(o=>!o); }
+    };
+    window.addEventListener('keydown',onKey);
+    return ()=>window.removeEventListener('keydown',onKey);
+  },[manifest]);
+
+  // ── Cytoscape mount/destroy ─────────────────────────────
+  useEffect(()=>{
+    if(!containerRef.current)return;
+    const cy=cytoscape({
+      container:containerRef.current,
+      elements:[],
+      style:getStylesheet(true),
+      layout:{name:'circle'},
+      minZoom:VIEW_MIN_ZOOM_FLOOR,maxZoom:5,wheelSensitivity:0.3,
+      userPanningEnabled:true,userZoomingEnabled:true,
+      boxSelectionEnabled:false,
+    });
+    cyRef.current=cy;
+
+    // Node click
+    cy.on('tap','node',e=>{
+      const data=e.target.data();
+      const now=Date.now();
+      const last=lastTapRef.current;
+      const isDouble=last.id===data.id&&(now-last.time)<500;
+      lastTapRef.current={id:data.id,time:now};
+      if(isDouble){
+        // Double-click → navigate into node
+        if(data.type==='table'){
+          navigate({type:'table',value:data.id});
+        } else if(data.type==='domain'){
+          navigate({type:'domain',value:data.id.replace('domain_','')});
+        } else if(data.type==='subdomain'&&data.domain&&data.subdomain){
+          navigate({type:'subdomain',value:{domain:data.domain,subdomain:data.subdomain}});
+        }
+      } else {
+        // Single-click → select, show details
+        setSelectedNode(data);
+        setSelectedEdge(null);
+        setTreeClick(null);
+        if(data.type==='domain'){
+          navigate({type:'domain',value:data.id.replace('domain_','')});
+        }
+        if(data.type==='subdomain'&&data.domain&&data.subdomain){
+          navigate({type:'subdomain',value:{domain:data.domain,subdomain:data.subdomain}});
+        }
+        if(data.type==='table'){
+          navigate({type:'table',value:data.id});
+        }
+      }
+    });
+
+    // Edge click
+    cy.on('tap','edge',e=>{
+      const data=e.target.data();
+      setSelectedEdge(data);
+      setSelectedNode(null);
+      setTreeClick(null);
+    });
+
+    // Background click - deselect
+    cy.on('tap',e=>{
+      if(e.target===cy){
+        setSelectedEdge(null);
+      }
+    });
+
+    // Touching the canvas hands the viewport to the viewer for as long as this view
+    // is on screen: it lands any camera move in flight and stops the settling fits
+    // from re-framing over the top of them.
+    const host=containerRef.current;
+    const takeOver=()=>{
+      viewerTookOverRef.current=true;
+      if(introRef.current) introRef.current.cancel(true);
+    };
+    const inputs=['wheel','mousedown','touchstart'];
+    inputs.forEach(t=>host.addEventListener(t,takeOver,{passive:true}));
+
+    return()=>{
+      inputs.forEach(t=>host.removeEventListener(t,takeOver));
+      cy.destroy();cyRef.current=null;
+    };
+  },[]);
+
+  // ── Navigation ─────────────────────────────────────────
+  const navigate=useCallback((newFilter)=>{
+    gcEvent('drill-'+((newFilter&&newFilter.type)||'view'),'Drill into '+((newFilter&&newFilter.type)||'view'));
+    setFilterState(prev=>{
+      // Record every prior view — including the full model view (type:null) — so
+      // Back walks the whole chain one level at a time up to the full model.
+      setNavHistory(h=>[...h,prev]);
+      return newFilter;
+    });
+  },[]);
+
+  const goBack=useCallback(()=>{
+    gcEvent('nav-back','Navigate back');
+    setNavHistory(h=>{
+      if(!h.length){setFilterState({type:null,value:null});return h;}
+      const prev=h[h.length-1];
+      setFilterState(prev);
+      return h.slice(0,-1);
+    });
+  },[]);
+
+  const takeViewport=useCallback(()=>{
+    viewerTookOverRef.current=true;
+    if(introRef.current) introRef.current.cancel(true);
+  },[]);
+
+  const openCmd=useCallback(()=>{ gcEvent('search-open','Open industry search'); setCmdOpen(true); },[]);
+
+  // ── Graph elements computation ─────────────────────────
+  const graphElements=useMemo(()=>{
+    if(!graphData||!graphIndexes) return [];
+    const {nodes,edges,domainColors,domainHierarchy}=graphData;
+    const {tableById,domainByName,tablesByDomain,edgesBySource,edgesByTarget,edgesWithinDomain}=graphIndexes;
+    const {type,value}=filterState;
+    const viewKey=type?`${type}:${typeof value==='object'?JSON.stringify(value):value}`:'main';
+    const curSizes=(domainSizes[viewKey]||{});
+
+    // Apply domain sizes to domain nodes
+    const applyDomainSizes=(els)=>els.map(el=>{
+      if(el.data&&el.data.type==='domain'){
+        const sz=curSizes[el.data.id]||{};
+        return {...el,data:{...el.data,width:sz.width||DEFAULT_W,height:sz.height||DEFAULT_H}};
+      }
+      return el;
+    });
+
+    if(type==='table'&&value){
+      const tid=value;
+      const outEdges=edgesBySource[tid]||[];
+      const inEdges=edgesByTarget[tid]||[];
+      const outIds=new Set(outEdges.map(e=>e.data.target));
+      const inIds=new Set(inEdges.map(e=>e.data.source));
+      const relDomains=new Set();
+      const result=[];
+      const cn=tableById[tid];
+      if(cn){relDomains.add(cn.data.domain);result.push({...cn,classes:'table-node domain-view-node center-node'});}
+      [...outIds,...inIds].filter(id=>id!==tid).forEach(id=>{
+        const n=tableById[id];if(!n)return;
+        relDomains.add(n.data.domain);
+        result.push({...n,classes:outIds.has(id)?'table-node domain-view-node fk-target':'table-node domain-view-node fk-source'});
+      });
+      // Add domain compound parents so every involved table sits inside its domain
+      // box. STRIP the width/height from data so cytoscape auto-sizes the compound
+      // parent to wrap its circular child cluster (like subdomain boxes do in
+      // domain view). Otherwise the box defaults to 500x400 which looks tiny/huge
+      // depending on how many children are inside.
+      [...relDomains].filter(Boolean).forEach(d=>{
+        const n=domainByName[d];
+        if(n){
+          const {width,height,...data}=n.data||{};
+          result.push({...n,data,classes:'domain-node fk-domain'});
+        }
+      });
+      outEdges.forEach(e=>result.push({...e,classes:'fk-edge outgoing-edge'}));
+      inEdges.forEach(e=>result.push({...e,classes:'fk-edge incoming-edge'}));
+      return result;
+    }
+
+    if(type==='edge'&&value){
+      const ed=typeof value==='object'?value:{};
+      const relDomains=new Set();
+      const result=[];
+      const sn=tableById[ed.source];
+      const tn=tableById[ed.target];
+      if(sn){relDomains.add(sn.data.domain);result.push({...sn,classes:'table-node fk-source'});}
+      if(tn){relDomains.add(tn.data.domain);result.push({...tn,classes:'table-node fk-target'});}
+      [...relDomains].filter(Boolean).sort().forEach(d=>{const n=domainByName[d];if(n)result.push(n);});
+      (edgesBySource[ed.source]||[]).filter(e=>e.data.target===ed.target&&e.data.source_column===ed.source_column)
+        .forEach(e=>result.push({...e,classes:'fk-edge outgoing-edge'}));
+      return applyDomainSizes(result);
+    }
+
+    if((type==='domain'||type==='subdomain')&&value){
+      const dname=type==='subdomain'?value.domain:value;
+      const sdOnly=type==='subdomain'?value.subdomain:null;
+      if(!dname||(type==='subdomain'&&!sdOnly)) return [];
+      return applyDomainSizes(buildDomainScopeElements(
+        dname,sdOnly,domainHierarchy,domainByName,tablesByDomain,edges,
+        (sdname,sdi)=>{
+          const sdSlot=SUBDOMAIN_SLOTS[sdi%SUBDOMAIN_SLOTS.length];
+          return {slot:sdSlot,color:'var('+sdSlot+')'};
+        }
+      ));
+    }
+
+    if(type==='attribute'&&value){
+      const parts=value.split('.');
+      if(parts.length<3) return [];
+      const [dname,tname,...rest]=parts;
+      const aname=rest.join('.');
+      const ddata=domainHierarchy[dname]||{};
+      const tdata=(ddata.tables||{})[tname]||{};
+      const attrs=tdata.attributes||[];
+      const ainfo=attrs.find(a=>a.name===aname)||{};
+      const aSlot=ainfo.pk?'--m-gold':ainfo.fk?'--danger':(ddata.slot||'--brand');
+      const aColor='var('+aSlot+')';
+      const tid=`${dname}.${tname}`;
+      const attrNode={data:{id:`attr_${value}`,label:aname,type:'attribute',color:aColor,slot:aSlot,domain:dname,table:tname},
+                      classes:'attribute-node',position:{x:0,y:0}};
+      const result=[attrNode];
+      const tn2=tableById[tid];
+      if(tn2) result.push({...tn2,classes:'table-node center-node',position:{x:-150,y:0}});
+      result.push({data:{id:`attr_edge_${value}`,source:tid,target:`attr_${value}`,label:'has attribute'},classes:'attr-edge'});
+      if(ainfo.fk){
+        const fkParts=ainfo.fk.split('.');
+        if(fkParts.length>=2){
+          const fkId=`${fkParts[0]}.${fkParts[1]}`;
+          const fkN=tableById[fkId];
+          if(fkN){
+            result.push({...fkN,classes:'table-node fk-target',position:{x:150,y:0}});
+            result.push({data:{id:`fk_edge_${value}`,source:`attr_${value}`,target:fkId,label:'references'},classes:'fk-edge outgoing-edge'});
+          }
+        }
+      }
+      return result;
+    }
+
+    // Main view — domain boxes auto-sized by table count, tables inside
+    const allNodes=nodes.map(n=>{
+      if(n.data.type==='domain'){
+        const sz=curSizes[n.data.id]||{};
+        const dname=n.data.id.replace('domain_','');
+        const tblCount=(tablesByDomain[dname]||[]).length;
+        const autoW=Math.max(DEFAULT_W, Math.ceil(Math.sqrt(tblCount))*140);
+        const autoH=Math.max(DEFAULT_H, Math.ceil(Math.sqrt(tblCount))*120);
+        return {...n,data:{...n.data,width:sz.width||autoW,height:sz.height||autoH}};
+      }
+      return n;
+    });
+    return [...allNodes,...edges];
+  },[graphData,graphIndexes,filterState,domainSizes]);
+
+  // ── Push elements to Cytoscape ─────────────────────────
+  useEffect(()=>{
+    const cy=cyRef.current;
+    if(!cy)return;
+    if(!graphData){cy.elements().remove();return;}
+    const {type}=filterState;
+    const fitTimers=[];
+    try{
+    // Filter out edges with missing source/target nodes
+    const nodeIds=new Set(graphElements.filter(e=>!e.data.source).map(e=>e.data.id));
+    const validElements=graphElements.filter(e=>{
+      if(e.data.source&&!nodeIds.has(e.data.source)) return false;
+      if(e.data.target&&!nodeIds.has(e.data.target)) return false;
+      return true;
+    });
+    // Batch update
+    cy.batch(()=>{
+      cy.elements().remove();
+      cy.add(paintElements(validElements,resolveTheme()));
+    });
+    // Choose layout strategy
+    if(!type){
+      // Circular grouped by domain — tables stay compound children so dragging a box moves them
+      const tblNodes=cy.nodes('.table-node').sort((a,b)=>{
+        const da=(a.data('domain')||''), db=(b.data('domain')||'');
+        return da<db?-1:da>db?1:0;
+      });
+      const cnt=tblNodes.length;
+      if(cnt>0){
+        const r=Math.max(300, cnt*25);
+        tblNodes.forEach((node,i)=>{
+          const angle=(2*Math.PI*i/cnt)-(Math.PI/2);
+          node.position({x:r*Math.cos(angle), y:r*Math.sin(angle)});
+        });
+      }
+    } else if(type==='domain'||type==='subdomain'){
+      // Circular grouped by subdomain — compound parents auto-wrap; dragging box moves products
+      const tblNodes=cy.nodes('.domain-view-node').sort((a,b)=>{
+        const pa=(a.data('parent')||''), pb=(b.data('parent')||'');
+        return pa<pb?-1:pa>pb?1:0;
+      });
+      const cnt=tblNodes.length;
+      if(cnt>0){
+        const r=Math.max(300, cnt*30);
+        tblNodes.forEach((node,i)=>{
+          const angle=(2*Math.PI*i/cnt)-(Math.PI/2);
+          node.position({x:r*Math.cos(angle), y:r*Math.sin(angle)});
+        });
+      }
+    } else if(type==='attribute'||type==='edge'){
+      cy.layout({name:'preset',animate:false,fit:true,padding:60}).run();
+    } else if(type==='table'){
+      // Product focus view: SAME global-circle layout as main view. Related
+      // tables sorted by domain on ONE big ring, center (focused) table at
+      // origin. Compound domain boxes auto-wrap each domain's contiguous arc.
+      // Large radius + domain sort minimises cross-domain box overlap.
+      const centerNode=cy.nodes('.center-node');
+      if(centerNode.length) centerNode.position({x:0,y:0});
+      const ringNodes=cy.nodes('.domain-view-node').difference(centerNode).sort((a,b)=>{
+        const da=(a.data('domain')||''), db=(b.data('domain')||'');
+        if(da!==db) return da<db?-1:1;
+        const la=(a.data('label')||''), lb=(b.data('label')||'');
+        return la<lb?-1:la>lb?1:0;
+      });
+      const cnt=ringNodes.length;
+      if(cnt>0){
+        // Arc-length-based radius: keep ~75px arc between neighbours so nodes
+        // never touch, but DO NOT inflate radius with count linearly (which
+        // makes fit-to-viewport zoom out and shrink everything on screen).
+        // r = arc_chord / (2*sin(pi/n)) guarantees non-overlapping nodes.
+        const arc=75;
+        const r=cnt<=1?200:Math.max(420, arc/(2*Math.sin(Math.PI/cnt)));
+        ringNodes.forEach((node,i)=>{
+          const angle=(2*Math.PI*i/cnt)-(Math.PI/2);
+          node.position({x:r*Math.cos(angle), y:r*Math.sin(angle)});
+        });
+      }
+    } else {
+      // Any view type without a hand-placed arrangement above
+      cy.layout({...CIRCLE_LAYOUT}).run();
+    }
+    // Frame the graph after every re-render (initial load, drag, resize, view
+    // change). fit() only adjusts zoom + pan, so node positions the user dragged
+    // into place survive it.
+    // resize() first: the container is measured while it is still display:none, so
+    // on a slow model nothing has refreshed that 0x0 reading by the time the first
+    // fit runs, and the fit silently does nothing.
+    const doFit=()=>{
+      fitGraph(cy,60);
+    };
+    // The later fits exist to catch labels and boxes that settle after the first
+    // one, so they must not run while the camera is mid-flight towards the same
+    // destination, nor once the viewer has taken the viewport. The view is only
+    // marked as introduced once a move actually starts, so a fit that landed on a
+    // not-yet-measured viewport leaves the next one free to try again.
+    const viewKey=viewFilterKey(type,filterState.value);
+    const introduced=()=>lastFitKeyRef.current.graph===graphData&&lastFitKeyRef.current.key===viewKey;
+    const mark=()=>{lastFitKeyRef.current={graph:graphData,key:viewKey};};
+    const camFree=()=>!viewerTookOverRef.current&&(!introRef.current||introRef.current.finished);
+    viewerTookOverRef.current=false;
+    const tryFly=()=>{
+      if(introduced()) return;
+      if(viewerTookOverRef.current||prefersReducedMotion()||!animate){mark();return;}
+      const cam=playSpiralIntro(cy,containerRef.current,!introSeenRef.current);
+      if(!cam) return;
+      introRef.current=cam;
+      introSeenRef.current=true;
+      mark();
+    };
+    // The first framing is unconditional: until it runs the graph may be entirely
+    // off screen, so there is no viewport worth preserving.
+    fitTimers.push(setTimeout(()=>{doFit();tryFly();},200));
+    fitTimers.push(setTimeout(()=>{if(camFree()){doFit();tryFly();}},1000));
+    fitTimers.push(setTimeout(()=>{if(camFree())doFit();},3000));
+    }catch(e){console.error('Cytoscape layout error:',e);}
+    return()=>{
+      fitTimers.forEach(clearTimeout);
+      if(introRef.current){introRef.current.cancel(false);introRef.current=null;}
+    };
+  },[graphElements,filterState,graphData,domainSizes,animate]);
+
+  // ── Update stylesheet when showDomains or sizeScale changes ─────
+  useEffect(()=>{
+    const cy=cyRef.current;
+    if(!cy)return;
+    cy.style(getStylesheet(showDomains,sizeScale));
+    setTimeout(()=>fitGraph(cy,50),50);
+  },[showDomains,sizeScale]);
+
+  // ── Theme or palette change ─────────────────────────────
+  // The canvas holds resolved literals, so both the stylesheet and every node's
+  // colour have to be re-read from the document. No re-layout and no re-fit:
+  // the graph must not move underneath the user just because the hue changed.
+  useEffect(()=>{
+    applyTheme(theme);
+    applyPalette(palette);
+    const cy=cyRef.current;
+    if(!cy)return;
+    const t=resolveTheme();
+    cy.style(getStylesheet(showDomains,sizeScale,t));
+    repaintGraph(cy,t);
+  },[theme,palette]);
+
+  useEffect(()=>{store.set(ANIM_KEY,animate?'1':'0');},[animate]);
+
+  const filterInfoText=useMemo(()=>{
+    if(!graphData||!filterState.type) return '';
+    const {type,value}=filterState;
+    const {edgesBySource,edgesByTarget}=graphIndexes||{};
+    if(type==='table'&&value){
+      return `📊 ${value}`;
+    }
+    if(type==='domain'&&value) return `Domain: ${value}`;
+    if(type==='subdomain'&&value) return `Subdomain: ${value.domain||''} › ${String(value.subdomain||'').replace(/_/g,' ')}`;
+    if(type==='edge'&&typeof value==='object') return `🔗 ${(value.source||'').split('.').pop()}.${value.source_column||''} → ${(value.target||'').split('.').pop()}.${value.target_column||''}`;
+    if(type==='attribute'&&value) return `📊 ${(value||'').split('.').slice(1).join('.')}`;
+    return '';
+  },[graphData,graphIndexes,filterState]);
+
+  // Tree interaction
+  const handleToggleDomain=useCallback(dname=>{
+    setExpandedDomains(s=>{const ns=new Set(s);ns.has(dname)?ns.delete(dname):ns.add(dname);return ns;});
+  },[]);
+  const handleToggleTable=useCallback(fid=>{
+    setExpandedTables(s=>{const ns=new Set(s);ns.has(fid)?ns.delete(fid):ns.add(fid);return ns;});
+  },[]);
+  const handleClickDomain=useCallback(dname=>{
+    setTreeClick({type:'domain',value:dname});
+    setSelectedNode(null);setSelectedEdge(null);
+    navigate({type:'domain',value:dname});
+  },[navigate]);
+  const handleClickSubdomain=useCallback((dname,sdname)=>{
+    setTreeClick({type:'subdomain',value:{domain:dname,subdomain:sdname}});
+    setSelectedNode(null);setSelectedEdge(null);
+    navigate({type:'subdomain',value:{domain:dname,subdomain:sdname}});
+  },[navigate]);
+  const handleClickTable=useCallback(fid=>{
+    setTreeClick({type:'table',value:fid});
+    setSelectedNode(null);setSelectedEdge(null);
+    navigate({type:'table',value:fid});
+  },[navigate]);
+  const handleClickAttr=useCallback(aid=>{
+    setTreeClick({type:'attribute',value:aid});
+    setSelectedNode(null);setSelectedEdge(null);
+    navigate({type:'attribute',value:aid});
+  },[navigate]);
+
+  const sortedDomains=useMemo(()=>{
+    if(!graphData) return [];
+    return Object.entries(graphData.domainHierarchy||{}).sort((a,b)=>a[0].localeCompare(b[0]));
+  },[graphData]);
+
+  const btnStyle={padding:'8px 12px',background:'var(--line)',color:'var(--ink)',border:'none',borderRadius:4,cursor:'pointer',fontSize:12,marginRight:6};
+
+  const gallery=!!manifest;
+
+  return h('div',{style:{display:'flex',flexDirection:'column',height:'100vh',background:'var(--bg)',color:'var(--ink)',overflow:'hidden'}},
+
+    // ── The single top line ──────────────────────────────
+    // The "✓ loaded" form would just repeat the model name beside it, so the
+    // status only shows while a fetch is actually in flight.
+    h(TopBar,{manifest,sel,graphData,loadStatus:isLoading?loadStatus:'',localModel,
+      onSelect:next=>{
+        if(next.industry) setLocalModel(false);
+        applySel(next);
+      },
+      onJump:openCmd,
+      onLoadJson:handleLoadJsonFile,
+      showDomains,onShowDomains:setShowDomains,animate,onAnimate:setAnimate,
+      actions:h(React.Fragment,null,
+        // Graph controls do nothing without a graph, so they stay hidden until
+        // one is loaded rather than sitting there inert.
+        graphData&&h(React.Fragment,null,
+          h('button',{className:'tbtn icononly',title:'Zoom out','aria-label':'Zoom out',
+            onClick:()=>{takeViewport();zoomAboutCenter(cyRef.current,0.8);}},
+            h(ToolbarIcon,{name:'zoomOut'})),
+          h('button',{className:'tbtn icononly',title:'Zoom in','aria-label':'Zoom in',
+            onClick:()=>{takeViewport();zoomAboutCenter(cyRef.current,1.25);}},
+            h(ToolbarIcon,{name:'zoomIn'})),
+          h('button',{className:'tbtn icononly',title:'Decrease node and label size','aria-label':'Decrease font size',
+            onClick:()=>setSizeScale(s=>Math.max(0.5,s-0.2))},
+            h(ToolbarIcon,{name:'fontDown'})),
+          h('button',{className:'tbtn icononly',title:'Increase node and label size','aria-label':'Increase font size',
+            onClick:()=>setSizeScale(s=>Math.min(3,s+0.2))},
+            h(ToolbarIcon,{name:'fontUp'})),
+          h('button',{className:'tbtn icononly',title:'Fit graph to view','aria-label':'Fit to view',
+            onClick:()=>{takeViewport();fitGraph(cyRef.current,50);}},
+            h(ToolbarIcon,{name:'fit'}))
+        ),
+        gallery&&graphData&&h('button',{className:'iconbtn',title:'Take a guided tour','aria-label':'Take a guided tour',
+          onClick:()=>{gcEvent('tour-open-manual','Tour opened (button)');setTourOpen(true);}},'?'),
+        h(ThemeControls,{theme,onTheme:setTheme,palette,onPalette:setPalette})
+      )}),
+
+    // Determinate transfer progress: the manifest gives us the true blob size,
+    // so this is a real percentage rather than a spinner pretending to be one.
+    progress&&h('div',{className:'bar',role:'progressbar',
+        'aria-valuemin':0,'aria-valuemax':100,
+        'aria-valuenow':progress.total?Math.round(100*Math.min(1,progress.received/progress.total)):0},
+      h('i',{style:{width:(progress.total?Math.min(100,100*progress.received/progress.total):8)+'%'}})
+    ),
+
+    // ── Main body ────────────────────────────────────────
+    h('div',{style:{display:'flex',flex:1,overflow:'hidden'}},
+
+      // Left sidebar: the model outline.
+      h('div',{'data-tour':'domains',style:{width:250,background:'var(--card)',borderRight:'1px solid var(--line)',
+                      display:'flex',flexDirection:'column',flexShrink:0}},
+        h('div',{style:{padding:'12px 15px 0',flexShrink:0}},
+          graphData&&h('button',{className:'btn',
+              title:'Reset to the full model view',
+              disabled:!filterState.type,
+              style:{width:'100%',justifyContent:'center',marginBottom:8},
+              onClick:()=>{
+                gcEvent('full-model-view','Full model view');
+                setFilterState({type:null,value:null});setNavHistory([]);
+                setTimeout(()=>fitGraph(cyRef.current,50),100);
+              }},
+            '⌂ Full Model View'),
+          h('input',{type:'text',placeholder:'Search domains, tables...',
+                     value:searchTerm,onChange:e=>setSearchTerm(e.target.value),
+                     style:{marginBottom:6}})
+        ),
+        h('p',{style:{color:'var(--faint)',fontSize:10,margin:'0 15px 6px',padding:0}},'Click + to expand, click name to view'),
+        h('div',{style:{flex:1,overflowY:'auto',padding:'0 15px 15px'}},
+          !graphData&&h('div',{style:{textAlign:'center',paddingTop:30}},
+            h('div',{style:{fontSize:32,marginBottom:10}},'📊'),
+            h('p',{style:{color:'var(--faint)',fontSize:12}},'No model loaded')
+          ),
+          graphData&&sortedDomains.map(([dname,ddata])=>
+            h(TreeNode,{key:dname,domainName:dname,domainData:ddata,
+                        expandedDomains,expandedTables,searchTerm,
+                        onToggleDomain:handleToggleDomain,onToggleTable:handleToggleTable,
+                        onClickDomain:handleClickDomain,onClickSubdomain:handleClickSubdomain,
+                        onClickTable:handleClickTable,onClickAttr:handleClickAttr})
+          )
+        )
+      ),
+
+      // Graph area
+      h('div',{'data-tour':'graph',style:{flex:1,position:'relative',background:'var(--bg)',
+                      backgroundImage:'radial-gradient(circle at 1px 1px,var(--line) 1px,transparent 0)',
+                      backgroundSize:'40px 40px'}},
+
+        graphData&&h('div',{style:{position:'absolute',top:15,left:15,zIndex:1000,display:'flex',alignItems:'center',gap:8}},
+          filterState.type&&h('button',{
+            onClick:goBack,
+            style:{padding:'9px 16px',background:'var(--card)',color:'var(--ink)',
+                   border:'1px solid var(--line-strong)',borderRadius:9,cursor:'pointer',
+                   fontSize:13,fontWeight:650,boxShadow:'var(--shadow-lg)'}
+          },'← Back'),
+          h('button',{
+            className:'tbtn',
+            title:'Download the current canvas as PNG',
+            'aria-label':'Download PNG',
+            onClick:()=>{
+              gcEvent('download-png','Download canvas PNG');
+              downloadCanvasPng(cyRef.current, graphData.sourceLabel||graphData.modelName||'model');
+            },
+            style:{height:32,padding:'0 10px',gap:6,boxShadow:'var(--shadow-lg)'}},
+            h(ToolbarIcon,{name:'png',size:14}),
+            'Download PNG')
+        ),
+
+        // Filter info badge
+        filterInfoText&&h('div',{style:{position:'absolute',top:15,right:15,zIndex:1000,
+                                        padding:'7px 13px',background:'var(--g-amber-tile)',
+                                        border:'1px solid var(--g-amber-bd)',
+                                        color:'var(--g-amber-ink)',borderRadius:9,fontSize:12,fontWeight:650}},
+          filterInfoText),
+
+        // No landing page: the gallery opens straight into a model, so this only
+        // shows if that model could not be resolved at all.
+        !graphData&&!isLoading&&!loadError&&h('div',
+          {style:{position:'absolute',top:0,left:0,right:0,bottom:0,
+                                                             display:'flex',alignItems:'center',justifyContent:'center',zIndex:500}},
+          h('div',{style:{textAlign:'center'}},
+            h('div',{style:{fontSize:48,marginBottom:15}},'📊'),
+            h('p',{style:{color:'var(--muted)',fontSize:14}},
+              gallery?'Pick an industry to open its model':'No model.json is bundled with this app'),
+            gallery&&h('button',{className:'btn',style:{marginTop:12},
+              onClick:openCmd},'Choose industry')
+          )
+        ),
+
+        // Loading overlay
+        isLoading&&h('div',{style:{position:'absolute',top:0,left:0,right:0,bottom:0,
+                                    background:'var(--scrim)',zIndex:998,
+                                    display:'flex',alignItems:'center',justifyContent:'center',flexDirection:'column'}},
+          h('div',{style:{color:'var(--g-violet-line)',fontSize:13,marginBottom:16}},'Loading model...'),
+          h('div',{className:'spinner'})
+        ),
+
+        // Error display
+        loadError&&h('div',{style:{position:'absolute',top:'50%',left:'50%',
+                                    transform:'translate(-50%,-50%)',maxWidth:600,width:'90%',zIndex:1001}},
+          h('div',{style:{background:'var(--card)',padding:30,borderRadius:12,border:'1px solid var(--line)',textAlign:'center',boxShadow:'var(--shadow-lg)'}},
+            h('div',{style:{fontSize:48,marginBottom:15}},'⚠️'),
+            h('h2',{style:{color:'var(--danger)',fontSize:20,marginBottom:15}},'Failed to Load Data Model'),
+            h('div',{style:{fontSize:13,background:'var(--danger-bg)',padding:15,borderRadius:8,
+                             border:'2px solid var(--danger)',textAlign:'left',wordBreak:'break-word',marginBottom:20}},
+              h('strong',{style:{color:'var(--danger)'}},'Error: '),h('span',{style:{color:'var(--g-amber-line)'}},loadError)
+            ),
+            gallery&&sel.industry&&h('button',{style:{...btnStyle,background:'var(--brand)',color:'var(--on-accent)',border:'none'},
+              onClick:()=>{setLoadError(null);loadEntry(manifest,sel.industry,sel.version,sel.flavour);}},'Retry'),
+            gallery&&h('button',{style:{...btnStyle},
+              onClick:()=>{setLoadError(null);openCmd();}},'Choose another industry'),
+            h('button',{style:{...btnStyle,background:'var(--danger)',color:'var(--on-accent)',border:'none',marginRight:0},
+              onClick:()=>setLoadError(null)},'Dismiss')
+          )
+        ),
+
+        h('div',{ref:containerRef,style:{width:'100%',height:'100%',display:graphData?'block':'none'}})
+      ),
+
+      // Right panel
+      h('div',{style:{width:280,background:'var(--card)',borderLeft:'1px solid var(--line)',
+                      display:'flex',flexDirection:'column',flexShrink:0,overflowY:'auto'}},
+        h(NodeInfoPanel,{
+          selectedNode:treeClick?null:selectedNode,
+          selectedEdge:treeClick?null:selectedEdge,
+          treeClick,graphData,
+          domainSizes,setDomainSizes,filterState,onClickSubdomain:handleClickSubdomain
+        })
+      )
+    ),
+
+    // Version badge
+    h('div',{style:{position:'fixed',bottom:10,right:14,zIndex:3000,
+                    padding:'4px 10px',background:'var(--well)',border:'1px solid var(--line)',
+                    borderRadius:12,fontSize:11,color:'var(--muted)'}},
+      gallery
+        ? (UPSTREAM_REPO.owner+'/'+UPSTREAM_REPO.repo+' @ main')
+        : 'v1.1'),
+
+    // Cmd-K jump palette — 40 industries do not browse well by clicking alone.
+    gallery&&cmdOpen&&h(CommandPalette,{manifest,
+      onPick:slug=>{setCmdOpen(false);setLocalModel(false);applySel({industry:slug});},
+      onClose:()=>setCmdOpen(false)}),
+
+    // First-visit guided tour of the viewer's features (replayable via the ? button).
+    tourOpen&&h(Tour,{onClose:closeTour,getNodeRect})
+  );
+}
+
+ReactDOM.createRoot(document.getElementById('root')).render(h(App,null));
+</script>
+</body>
+</html>

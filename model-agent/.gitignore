@@ -1,0 +1,40 @@
+# macOS
+.DS_Store
+.AppleDouble
+.LSOverride
+._*
+.Spotlight-V100
+.Trashes
+__MACOSX
+
+# Thumbnails
+Icon?
+Thumbs.db
+
+# macOS Finder
+.fseventsd
+.VolumeIcon.icns
+.com.apple.timemachine.donotpresent
+
+# Model outputs are generated artifacts — stored in Databricks volumes
+models/
+vibe_inputs/
+__pycache__/
+
+# Pre-edit notebook backups (local working-tree snapshots, never committed)
+*.ipynb.*.bak
+*.ipynb.v*
+*.bak
+*.bak-*
+*bak
+*_BACKUP.ipynb
+.scratch_audit/
+
+# Extracted-source scratch dumps and local IDE/Databricks state (never committed)
+.agent_src_scratch.py
+*_src_scratch.py
+.databricks/
+**/.databricks/
+
+# Auto-generated coverage snapshot rewritten every pytest run
+tests/unit-tests/.last_coverage_report.json

@@ -1,0 +1,37 @@
+{
+  "pinned_release": "v0.8.0",
+  "pinned_agent_version": "5.3.3",
+  "notebook_file": "vibe_modelling_agent_v5.3.3.ipynb",
+  "supported_releases": [
+    "v0.7.0",
+    "v0.7.1",
+    "v0.7.2",
+    "v0.7.3",
+    "v0.7.4",
+    "v0.7.5",
+    "v0.7.6",
+    "v0.7.7",
+    "v0.8.0"
+  ],
+  "pinned_tag": "v0.8.0",
+  "supported_tags": [
+    "v0.7.0",
+    "v0.7.1",
+    "v0.7.2",
+    "v0.7.3",
+    "v0.7.4",
+    "v0.7.5",
+    "v0.7.6",
+    "v0.7.7",
+    "v0.8.0"
+  ],
+  "agent_source": {
+    "repo": "databricks-industry-solutions/lakehouse-industry-data-models",
+    "commit": "a50067f486b69e1e09603fa39ae5feac031cd702",
+    "notebook_path": "model-agent/agent/dbx_vibe_modelling_agent.ipynb",
+    "notebook_sha256": "002c2753fb9e0b278ee3da175ae7ec0f37e89666e98ffc33429acdd1f155f792",
+    "rules_path": "model-agent/rules/vibe-data-modelling-rules.csv",
+    "rules_file": "vibe-data-modelling-rules.csv",
+    "rules_sha256": "7099f45740b033d3c4f3b5bd03001e4ecfa2902c8f90d42ca8b707a6bdb99681"
+  }
+}

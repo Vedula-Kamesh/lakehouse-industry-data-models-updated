@@ -1,0 +1,54 @@
+__pycache__/
+*.pyc
+.pytest_cache/
+*.egg-info/
+dist/
+build/
+.venv/
+# Ignore .claude contents but keep the dir traversable so shared skills track
+.claude/*
+!.claude/skills/
+.claude/skills/*
+!.claude/skills/**
+.databricks/
+# Install-time bundle fragment rendered by install/build_and_render.sh (per deploy, never committed)
+install/.generated/
+# Personal local scripts, never committed.
+localscripts/
+
+# Node/vitest caches if tests are accidentally run from repo root
+node_modules/
+.tanstack/
+
+# Environment variables (local only)
+.env
+
+# Minted SP secret for local UI smoke (holds a live OAuth secret)
+scripts/smoke/.sp_smoke_env
+# Public-install smoke receipts + install logs (per run, local only)
+scripts/smoke/.receipts/
+
+# Editor / IDE (local only)
+.vscode/
+
+# macOS
+.DS_Store
+
+# Local Python version (pyenv); project uses Databricks runtime
+.python-version
+
+# uv lockfile: not committed yet. A stale local one changes what `uv sync` and
+# `apx build` install; delete it if a build resolves unexpected versions.
+uv.lock
+
+# Agent and tool session files (local only)
+SESSION_HANDOFF.md
+.isaac/
+
+# Local Serena / MCP dev config (per-machine, never shared)
+.mcp.json
+.serena/
+
+# Parallel dev worktrees live inside the repo (under one LSP root) but are
+# never committed; pyrightconfig excludes them so the LSP stays quiet on them.
+.worktrees/
